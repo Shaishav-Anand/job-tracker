@@ -4,5 +4,12 @@
 </header>
 
 <main class="app-main">
+  <section class="job-list">
+    @for (job of jobs(); track job.id) {
+      <app-job-card [job]="job" />
+    } @empty {
+      <p>No applications yet.</p>
+    }
+  </section>
   <router-outlet />
 </main>
