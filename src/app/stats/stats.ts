@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { JobService } from '../job.service';
 
 @Component({
   selector: 'app-stats',
@@ -8,7 +9,17 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Stats {
-  protected readonly appliedCount = 1;
-  protected readonly interviewCount = 1;
-  protected readonly offerCount = 1;
+  private jobService = inject(JobService);
+
+  protected getAppliedCount(): number {
+    return this.jobService.jobs().filter((j) => j.status === 'applied').length;
+  }
+
+  protected getInterviewCount(): number {
+    return this.jobService.jobs().filter((j) => j.status === 'interview').length;
+  }
+
+  protected getOfferCount(): number {
+    return this.jobService.jobs().filter((j) => j.status === 'offer').length;
+  }
 }
