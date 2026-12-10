@@ -1,4 +1,9 @@
-<article class="card">
+<article
+  class="card"
+  (click)="advanceStatus()"
+  tabindex="0"
+  (keydown.enter)="advanceStatus()"
+>
   <h3>{{ job().company }}</h3>
   <p class="role">{{ job().role }}</p>
   <span class="status" [attr.data-status]="job().status">{{ job().status }}</span>

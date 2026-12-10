@@ -34,3 +34,20 @@
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 1rem;
 }
+
+.app-nav {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.app-nav a {
+  color: #2563eb;
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.app-nav a:hover {
+  text-decoration: underline;
+}

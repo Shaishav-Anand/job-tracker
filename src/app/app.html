@@ -1,15 +1,13 @@
 <header class="app-header">
   <h1>{{ title() }}</h1>
   <p>Track every application, from applied to offer.</p>
+
+  <nav class="app-nav">
+    <a routerLink="/jobs">Jobs</a>
+    <a routerLink="/stats">Stats</a>
+  </nav>
 </header>
 
 <main class="app-main">
-  <section class="job-list">
-    @for (job of jobs(); track job.id) {
-      <app-job-card [job]="job" />
-    } @empty {
-      <p>No applications yet.</p>
-    }
-  </section>
   <router-outlet />
 </main>
