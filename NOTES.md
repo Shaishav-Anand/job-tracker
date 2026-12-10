@@ -226,3 +226,83 @@ Hafte mein ek baar: one-way data flow 60 sec mein bolke samjhao, notes ke bina. 
 > **"Six rules, 2-minute drill, aur ek story jo main suna sakta hoon."**
 
 ---
+## Day 5 — Service (Shared State)
+
+### Kyun service
+- Component state **navigation pe destroy** hone se mar jata hai.
+- `/jobs` → `/stats` → `/jobs` = naya component, fresh data. Card ka status change **gaya**.
+- **Interview Q:** *"Where should shared state live?"* → **Component mein nahi, service mein.**
+
+### `@Service()` vs `@Injectable()`
+- **Angular 22 shorthand:** `@Service()` = `@Injectable({ providedIn: 'root' })`. Dono same kaam.
+- `@Service()` sirf **`inject()`** ke saath chalta; constructor injection ke saath nahi.
+- CLI ab service files ko **`.service` suffix ke bina** generate karta hai — `job.ts`. Rename `job.service.ts` convention ke liye recommended.
+
+### `inject()` — instance kaise milta
+- `inject(JobService)` = *"Angular, iska instance do."*
+- Angular **registry** mein dekhta hai: *"pehle se hai?"*
+  - **Nahi:** `new JobService()` banata, save karta, deta.
+  - **Haan:** **wahi** instance deta.
+- **Lazy:** instance tab banti jab **pehli baar** inject ho — app start pe nahi.
+
+### `providedIn: 'root'` ka matlab
+> **Root injector mein register — poore app ke liye ek instance, har component ko wahi instance.**
+
+### Service file pattern
+```ts
+@Service()
+export class JobService {
+  private readonly _jobs = signal<Job[]>([...]);   // asli data
+  readonly jobs = this._jobs.asReadonly();         // read-only window
+  updateStatus(id: number): void { ... }           // single place
+}
+```
+
+### `_jobs` vs `jobs` — live window, copy nahi
+- `_jobs` = **private** signal (asli data).
+- `jobs` = `_jobs.asReadonly()` = **live read-only view**. Same signal, sirf write block.
+- **Copy nahi** — `_jobs` badle → `jobs()` turant naya value deta.
+- **Interview:** *"asReadonly returns a live read-only view over the same signal, not a copy. Reads reflect updates immediately; writes are blocked at compile time."*
+
+### Encapsulation — data + policy ek jagah
+- Data sirf **service** badalti hai (`updateStatus` ke through). Bahar `jobs.set(...)` **compile pe reject**.
+- **Policy** (`getNextStatus`) service mein — ek jagah. Kal badle toh **1 jagah**.
+- **Component = display. Service = logic.** Smart/Dumb pattern ka extension.
+
+### ⭐ Flow trace (card click)
+```
+1. User card click
+2. JobCard.advanceStatus()
+3. this.statusChange.emit(this.job().id)        ← child report, kuch nahi badla
+4. JobsPage template: (statusChange)="onStatusChange($event)"
+5. JobsPage.onStatusChange(id)
+6. this.jobService.updateStatus(id)             ← godown ko bolo
+7. Service: _jobs.update(...) → naya array, naya object (spread)
+8. Signal emit → subscribers ko pata chala
+9. JobsPage + changed JobCard re-render
+```
+
+### Naya object kyun — root cause (⭐ #1 interview sawaal)
+- **`OnPush` references compare karta, contents nahi** (Day 2 Rule 4).
+- `job.status = 'interview'` → **same reference** → OnPush skip → **UI stale**.
+- `{ ...job, status: 'interview' }` → **naya reference** → OnPush re-check → **re-render**.
+- Unchanged jobs **same reference** rakhte — `track job.id` unko skip karta (fayda, root cause nahi).
+
+### Re-render: routing ke saath kya update hota
+- **Turant:** `JobsPage` template + **badla hua `JobCard`**.
+- **`Stats`:** `/jobs` pe **DOM mein hi nahi** (router outlet mein JobsPage). `/stats` pe jaate hi **naya banta hai**, godown se **fresh data** padhta. **"Live update" nahi — re-create + fresh read.**
+- **Agar dono ek page pe visible** hote, tab `Stats` bhi **signal se live update** hota.
+
+### `computed()` vs method — ek line
+- **`computed`** = cached, dependency badle tab recalculate. Optimized.
+- **Method** = har change-detection cycle pe chalta. Simple.
+- Chhoti apps mein farak nahi. **Method se shuru, `computed` optimization ke liye.**
+
+### Traps jo hume mile
+1. **File name:** Angular 22 `job.ts` banata hai (`.service` suffix nahi). Import path `'../job.service'` likha → resolve nahi hua → `JobService` type `unknown` → `TS7006 Parameter 'j' implicitly has an 'any' type`. **Root cause: import/file mismatch.**
+2. **Class name:** `class Job` galat — `Job` interface hai, collision. `class JobService` sahi.
+3. **Duplicate property:** `_jobs` do baar = compile error. Ek `_jobs` (private) + ek `jobs` (public read-only).
+4. **`@Service()` sahi hai** — Angular 22 mein exist karta hai. `@Injectable({ providedIn: 'root' })` ka shorthand.
+
+### Interview one-liner (memorize)
+> "Shared state should live in a root-provided service, not in a component. The service exposes a read-only signal via `asReadonly()` — components read but can't mutate. All mutations go through service methods, where the business logic also lives. The root injector ensures a single instance, **created lazily on first injection**, shared by all consumers. Under OnPush, updates must produce **new references**."
