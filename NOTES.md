@@ -1,278 +1,228 @@
 # Angular Interview Prep — Running Notes
 
-> Status: Day 1 and Day 2 complete and committed. Day 3 concept learned via the counter app — **final verification pending**, JobCard integration not yet applied.
-> Format: concept → why it exists → isolated example → project integration → interview framing → verification questions.
-> Reading order before an interview: **Six Rules → Day 3 round trip → Your counter story.**
+> Padhne ka order interview se pehle: **Six Rules → Day 3 round trip → counter story → Day 4 router one-liners.**
 
 ---
 
-## 🧠 THE SIX RULES (memorize only these — everything else is derivable)
+## 🧠 THE SIX RULES (sirf yeh yaad karo)
 
-| # | Rule | Why it never changes |
+| # | Rule | Kyun permanent |
 |---|---|---|
-| 1 | **Data flows DOWN with `[ ]`. Events flow UP with `( )`.** | The direction rule. Every Angular app obeys it. |
-| 2 | **The child NEVER mutates parent state. It emits; the parent mutates.** | Ownership rule. Violating it breaks one-way flow. |
-| 3 | **A signal needs `()` to be READ** — in templates *and* in TypeScript. Without `()`, you hold the function, not the value. | This is a real bug I hit. It will recur forever. |
-| 4 | **OnPush compares REFERENCES, not contents.** | The stale-UI bug. Asked in every mid-level interview. |
-| 5 | **`track` needs a STABLE key (like `id`), never the object itself.** | The list-lag bug. |
-| 6 | **Never `any`. Type every input and output.** | `any` hides compile-time bugs and turns them into runtime bugs. |
-
-**If I can recite these six, I can rebuild everything else with a docs tab open.**
+| 1 | **Data DOWN `[ ]`, Events UP `( )`** | Direction rule |
+| 2 | **Child parent state kabhi mutate nahi karta. Emit karta, parent mutate karta.** | Ownership rule |
+| 3 | **Signal read karne ke liye `()` chahiye** — template aur TS dono mein | Real bug tha, aage bhi aayega |
+| 4 | **OnPush REFERENCES dekhta, CONTENTS nahi** | Stale-UI bug |
+| 5 | **`track` ko STABLE key do (`id`), object khud nahi** | List-lag bug |
+| 6 | **`any` kabhi nahi. Har input/output type karo.** | Compile-time bug runtime ban jata |
 
 ---
 
-## Day 1 — Environment & App Skeleton
+## Day 1 — Environment & Skeleton
 
-### Environment setup
-- Angular requires an **even-numbered Node LTS** (20, 22, 24). Odd versions (21, 23) are unsupported and cause warnings/failures. We installed **Node 24 LTS**.
-- Install CLI globally: `npm install -g @angular/cli`. Verify: `ng version`.
-- Create project: `ng new job-tracker` — prompts for stylesheet (chose **CSS**) and SSR (chose **No**).
-- Modern Angular uses **standalone components** — there is **no `app.module.ts`**.
+- Angular = **even-numbered Node LTS** (20, 22, 24). Odd (21, 23) unsupported.
+- `ng new <name>` → CSS, SSR **No**.
+- **Standalone components** — koi `app.module.ts` nahi.
 
-### The bootstrap chain
+### Bootstrap chain
 ```
 index.html → main.ts → bootstrapApplication(App, appConfig) → App + providers
 ```
-
-- `index.html` contains `<app-root>` (matches `selector: 'app-root'`) and `<base href="/">`.
-  - **`<base href>`** must match the deployment subpath or deep-link routing 404s on refresh (e.g. GitHub Pages needs `/job-tracker/`).
-- `main.ts` calls `bootstrapApplication(App, appConfig)` with `.catch(...)` — without it, a bootstrap failure = silent white screen.
-- `app.config.ts` holds **global providers**: `provideRouter(routes)`, `provideBrowserGlobalErrorListeners()`. This **replaces the old `AppModule.providers`**.
-- `app.ts` is the root component. CLI does **not** set `OnPush` by default.
+- `<app-root>` matches `selector`. `<base href="/">` deployment subpath se match kare, warna deep-link 404.
+- `main.ts` mein `.catch(...)` — warna bootstrap failure = **silent white screen**.
+- `app.config.ts` = global providers. Purana `AppModule.providers` replace karta hai.
 
 ### Component anatomy
-- A component = `@Component({...})` decorator + TS class + template + styles.
-- **`imports: []`** is the standalone replacement for module imports. **Every directive/component/pipe the template uses must be listed here.** Missing → `"app-x is not a known element"`.
-- Modern file naming: `app.ts` / `app.html` / `app.css` — **no `.component` suffix**. Don't rename files.
-- Styles are **scoped per component**. Use **`:host`** to style the component's own host element (`<app-root>`, `<app-job-card>`).
+- **`imports: []`** — template jo bhi use kare (directive/component/pipe) yahan hona chahiye. Missing → `"app-x is not a known element"`. **Recurring trap.**
+- File naming: `app.ts` / `app.html` / `app.css` — `.component` suffix nahi.
+- Styles **scoped**. `:host` = component ka own element.
 
-### Template syntax cheat-sheet
-| Syntax | Meaning |
+### Template syntax
+| Syntax | Matlab |
 |---|---|
-| `{{ expr }}` | Interpolation — renders text |
-| `[prop]="expr"` | Property / input binding (one-way **down**) |
-| `[attr.name]="expr"` | Attribute binding (e.g. `[attr.data-status]`) |
-| `(event)="handler()"` | Event / output binding (one-way **up**) |
-| Signal in template | **Needs parentheses**: `{{ title() }}`, `{{ job().company }}` |
-
-### Git on Windows
-- `LF will be replaced by CRLF` warnings are **cosmetic** (Windows line endings). Ignore them.
+| `{{ expr }}` | Interpolation |
+| `[prop]="expr"` | Input binding — down |
+| `[attr.name]="expr"` | Attribute binding |
+| `(event)="handler()"` | Output binding — up |
+| `sig()` | Signal read — parentheses zaroori |
 
 ---
 
-## Day 2 — Components, Signals, OnPush
+## Day 2 — Signals, OnPush, Parent→Child
 
-### Generating a component
-`ng generate component job-card` → creates `job-card.ts`, `.html`, `.css`, `.spec.ts` under `src/app/job-card/`.
+### TypeScript
+- `interface Job` — object shape.
+- `type JobStatus = 'applied' | 'interview' | 'offer' | 'rejected'` — union, invalid value compile pe reject.
+- **interface vs type:** interface mergeable; type unions/intersections ke liye.
 
-### Data modeling (TypeScript)
-- `interface Job { ... }` — idiomatic for object shapes; supports declaration merging.
-- `type JobStatus = 'applied' | 'interview' | 'offer' | 'rejected'` — union of string literals; rejects invalid values at **compile time**.
-- **`interface` vs `type` (interview Q):** interfaces are mergeable and idiomatic for object contracts; type aliases handle unions/intersections/primitives and cannot be re-opened.
-
-### Signal inputs (modern, replaces `@Input()`)
+### Signal input
 ```ts
 job = input.required<Job>();
 ```
-- Read in template: `job()`. Read in class: `this.job()`.
-- **`.required()`** → compile-time error if the parent forgets to pass it. Kills the silent-`undefined` bug of `@Input() job!: Job`.
-- Inputs are **read-only from the child's side** — the child must not mutate them.
-- Old `@Input()` decorator still exists in legacy code — know both, write the new one.
+- Template `job()`, class `this.job()`.
+- `.required()` = parent bhoola toh **compile error**. Purana `@Input() job!: Job` ka silent-undefined bug khatam.
+- Inputs child side se **read-only**.
 
-### OnPush — the single most important rule
-```ts
-changeDetection: ChangeDetectionStrategy.OnPush
-```
-- Re-checks the component **only when**:
-  1. An input's **reference** changes, **or**
-  2. An **event** fires inside the component, **or**
-  3. A **signal/observable** it reads emits, **or**
-  4. Its parent (also OnPush) is checked and the input reference changed.
-- **⭐ OnPush cares about REFERENCES, not CONTENTS.**
-- Mutating an object in place → **stale UI**.
-  - ❌ Never: `job.status = 'interview'`
-  - ✅ Always: `jobs.update(jobs => jobs.map(j => j.id === id ? { ...j, status: 'interview' } : j))`
+### OnPush — sabse important rule
+- Re-check sirf jab: input **reference** badle / event fire ho / signal emit ho / parent checked ho.
+- **⭐ References dekhta hai, contents nahi.**
+- ❌ `job.status = 'interview'` → **stale UI**
+- ✅ `jobs.update(js => js.map(j => j.id === id ? { ...j, status: 'interview' } : j))`
 
-### Template control flow (Angular 17+)
+### Template control flow
 ```html
 @for (job of jobs(); track job.id) { ... } @empty { ... }
 ```
-- **`track`** = identity key enabling DOM/component **reuse**. Must be **stable across updates**.
-- **`track job.id`** vs **`track job`**: `track job` compares object *references* — every `set()` creates new references → all cards destroyed & rebuilt → lag.
-- **`@empty { }`** renders when the collection is empty. Replaces the old `*ngIf` double-template.
-- Legacy `*ngFor` / `*ngIf` still exist in older codebases — know both.
+- **`track`** = reuse key, stable honi chahiye. `track job` = reference compare → sab rebuild → lag.
+- `@empty` = collection khaali ho toh.
+- Legacy `*ngFor` / `*ngIf` purane code mein milenge — dono pehchano.
 
-### ⭐ Parent → Child data flow (the mental model)
+### ⭐ Parent → Child (mental model)
+> **`=` ke LEFT = child ke port ka naam. RIGHT = parent ki value. Angular delivery karta hai. Child apni copy padhta hai.**
 
-**The two-scopes rule:**
-> Left of `=` is the **child's port name**. Right of `=` is the **parent's value**. Angular does the delivery. The child reads its own copy.
+- Dono naam same dikhna **coincidence**. Proof: parent ka loop var `item` kar do → `[job]="item"` — left side `job` hi rahega.
+- **Dispatcher = `@for` loop.** Child ke paas **zero agency**. Loop index order mein har item ek child instance ko deta hai.
 
-- **The two names are NOT the same thing.** Left = a label on the door (the child's declared input). Right = a value in the parent's room. Same spelling = coincidence, chosen for readability.
-- **Proof it's a coincidence:** rename the parent's loop variable →
-  ```html
-  @for (item of jobs(); track item.id) { <app-job-card [job]="item" /> }
-  ```
-  Left side **must** stay `job` (the child's port). Right side can be anything.
-
-**What Angular compiles it to (conceptually):**
-```ts
-const card = new JobCard();          // one per @for iteration
-card.job.set(app.jobs()[i]);         // [job]="job" is sugar for this
-// child's template then reads its own input: card.job().company
-```
-
-**The dispatcher — who decides which card gets which data?**
-- **NOT the child.** The child has **zero agency**. It cannot see the parent's array or sibling cards.
-- **The `@for` loop is the dispatcher.** It walks the array **in index order** and delivers each item to a child instance.
-- 4 items → **4 instances → 4 input signals → 4 doors.**
-
-**Reordering the array — track by ID vs track by index (interview nuance):**
-| Track strategy | Behaviour on reorder |
+**Reorder nuance:**
+| Track | Behaviour |
 |---|---|
-| `track job.id` | Angular matches by **ID** → instances **follow their items** |
-| `track $index` (or legacy no-track) | Angular matches by **position** → instances **stay in place**, receive new data |
+| `track job.id` | ID match → instances **item ke saath move** |
+| `track $index` | Position match → instances **jagah rehte**, naya data |
 
-### Smart / Dumb component pattern
-- **Smart / container** (`App`) — owns state, decides structure, dispatches data.
-- **Dumb / presentational** (`JobCard`) — receives inputs, renders, knows nothing about the data's origin.
-
-### Interview one-liner (memorize)
-> "Parent owns state; child declares what it needs via `input()`. Data flows down by property binding — the parent's template expression is evaluated in the parent's scope, and Angular writes the result into the child's input signal. The `@for` loop dispatches each item to a child instance in array order. The child never mutates the input; it emits via `output()` if it needs to notify the parent. One-way flow makes state changes traceable."
+### Smart / Dumb pattern
+- **Smart** (`App`, `JobsPage`) — state own, structure decide, dispatch.
+- **Dumb** (`JobCard`) — input leta, render karta, source nahi jaanta.
 
 ---
 
-## Day 3 — Outputs: Child → Parent
+## Day 3 — Outputs (Child → Parent)
 
-### The one idea (phone call)
-> **The child cannot touch the parent's data. So it picks up a phone and says "something happened." The parent decides what to do.**
+### Ek idea
+> **Child parent data touch nahi kar sakta. Phone uthata, bolta "kuch hua". Parent decide karta.**
 
-- Parent's room = the signal. **Only the parent has a pen.**
-- Child's room = a copy + a button + a phone.
-- Button pressed → child **calls** the parent (`emit`) → **hangs up and waits**.
-- Parent **writes** the new state, makes a **new copy**, slides it under the door (new input reference).
-- Child sees the new copy and re-renders.
+- Child ke paas **pen nahi**, sirf phone.
+- Button → `emit` → rakh deta, intezaar.
+- Parent **likhta** naya state, **naya copy** door ke neeche sarakta.
+- Child naya copy dekhta, re-render.
 
-**The child reports. The parent writes. The child never writes.**
+### Do channels
+- `[ ]` = value **in** (down) → `input()`
+- `( )` = event **out** (up) → `output()`
 
-### Two separate one-way channels
+### 4 rules
+1. Child output declare karta (`statusChange = output<number>()`).
+2. Parent listen karta (`(changedNumber)="onClickButton($event)"`).
+3. Child `emit(payload)` — **kuch nahi badalta**.
+4. Parent handler hi state likhta — OnPush mein **naya reference**.
+
+### Round trip (canonical answer)
 ```
-         DATA (down)                          EVENTS (up)
-    ┌──────────────────►┐              ┌◄──────────────────────┐
-    │   [pcount]="x()"  │              │  (changedNumber)="..." │
-    │      PARENT       │              │        PARENT          │
-    │       CHILD       │              │        CHILD           │
-    └──────────────────►┘              └◄──────────────────────┘
-          input()                            output()
+1. Parent state           count = signal(0)
+2. Down bhejta            [pcount]="count()"
+3. Child render           {{ pcount() }}
+4. User click
+5. Child emit UP          emit(...)            ← KUCH NAHI badla
+6. Parent handler         onClickButton($event)
+7. Parent NEW REF         count.set(newValue)
+8. Signal propagate
+9. Child re-render
 ```
+**5–7 heart hain: child sirf report, parent mutate.**
 
-### The four rules of the buzzer
-1. **The child declares the output** — it owns the port (`changedNumber = output<number>()`).
-2. **The parent listens** — `(changedNumber)="onClickButton($event)"` in the parent's template.
-3. **The child fires upward with a payload** — `emit(value)`. **It changes nothing.**
-4. **The parent's handler is the only place state changes** — and under OnPush it must write a **new reference**.
+> **"Child parent state update nahi karta. Emit karta, parent update karta."**
 
-**Bracket symmetry:** `[ ]` = value **in** (down). `( )` = event **out** (up). The syntax encodes directionality.
+### ⭐ Child kya bheje — ek line ka rule
+> **"Munshi wohi bhejta jo uske paas hai — kam se kam, bas itna ki Seth kaam kar sake."**
 
-### ⭐ The round trip (canonical answer)
-```
-1. Parent holds state              count = signal(0)
-2. Parent dispatches DOWN          [pcount]="count()"
-3. Child renders its input         {{ pcount() }}
-4. User clicks inside the child
-5. Child emits UP with a payload   emit(this.pcount() + 1)     ← NOTHING changes
-6. Parent handler receives it      onClickButton($event)
-7. Parent updates state w/ NEW REF this.count.set(newValue)
-8. Signals propagate               child receives new input
-9. Child re-renders                new value shows
-```
-
-**Steps 5–7 are the heart:** the child only *reports*; the parent *mutates*.
-> **"A child never updates parent state. It emits, and the parent updates."**
-
-### ⭐ Children report FACTS, parents own POLICY
-- Child emits **`1` / `-1`** (a delta = a fact) — parent does the math. **Preferred.**
-- Child emitting the computed new value also works, but pushes business logic into the child.
-- The child must emit **new information**, not echo the current value. Emitting `this.pcount` (current value) tells the parent nothing and makes increment/decrement indistinguishable.
-
-### The four bugs I actually hit building the counter
-| Bug | Symptom | Root cause | Fix |
+| | Child ke paas | Calculate kar sakta? | Bhejta |
 |---|---|---|---|
-| Forgot `()` on the signal | Screen showed `[Signal (count): 0]1` | `function + 1` → JS stringifies the function | `this.pcount() + 1` |
-| Emitted the current value | Increment and decrement were indistinguishable | No new information in the payload | Emit a delta (`1` / `-1`) |
-| Empty parent handler | Emit worked, nothing changed | Parent never wrote state | `this.count.set(newValue)` |
-| Binding without `()` | Passed the signal object, "worked by accident" | `[pcount]="count"` passes the function | `[pcount]="count()"` |
+| **Counter** | Value + button | Haan | **Naya value** |
+| **JobCard** | Sirf "kaunsi card" | Nahi (policy parent ke paas) | **Sirf id** |
 
-**The `[Signal (count): 0]1` bug is the important one** — `any` let a string flow through a channel that should carry a number. Types would have caught it at compile time.
+*Policy involved → child **fact** bheje (id). Sab kuch child ke paas → **value** bhi bhej sakta.*
 
 ### Interview framing (memorize)
-> "Inputs flow down, outputs flow up — `[ ]` in, `( )` out. The child declares an `output()` and emits a payload when something happens; it never mutates its input and never reaches into the parent. The parent binds a handler with `(eventName)="handler($event)"`, and that handler is the **single place** state changes. Under OnPush, that handler must update with a **new object reference** — otherwise the child won't re-render. Data down, events up, mutations only in the owner."
+> "Inputs down, outputs up — `[ ]` in, `( )` out. Child `output()` declare karta aur emit karta jab kuch hota; woh input mutate nahi karta, parent tak nahi pahunchta. Parent `(eventName)="handler($event)"` se bind karta, aur woh handler **single place** hai jahan state badalta. OnPush mein **naya object reference** likhna zaroori — warna child re-render nahi hota."
 
-If asked *"how does a child update parent state?"* — the answer begins: **"It doesn't. It emits, and the parent updates."**
+*"Child parent state kaise update karta?"* → **"Nahi karta. Emit karta, parent update karta."**
 
-### OnPush vs `track` — two different mechanisms (don't fuse them)
-| Mechanism | Question it answers | Compares |
+### OnPush vs track — mat fuse karo
+| Mechanism | Sawaal | Compare |
 |---|---|---|
-| **OnPush** | "Should Angular re-check this template at all?" | **Input references** |
-| **`track`** | "Which DOM nodes can be reused when the list re-renders?" | **Identity key (`id`)** |
+| **OnPush** | "Template re-check karein?" | **Input references** |
+| **`track`** | "Kaunse DOM reuse honge?" | **Identity key** |
 
-*"New references satisfy OnPush. Stable IDs satisfy `track`. Together they give a re-render that reuses the DOM."*
+*"Naye references OnPush, stable IDs `track`. Dono milke re-render jo DOM reuse karta."*
 
-### ⭐ MY COUNTER APP STORY (interview anchor — tell it like this)
-> "I built a counter with a parent and child to learn the flow. The parent owns `count = signal(0)`. It passes the value down with `[pcount]="count()"`. The child has increment/decrement buttons and emits a delta up with `output<number>()`. The parent listens with `(changedNumber)="onClickButton($event)"` and updates its own signal. The child never touches parent state — it reports, the parent decides.
+### ⭐ Meri counter story (interview anchor)
+> "Parent-child flow seekhne ke liye counter banaya. Parent `count = signal(0)` own karta. `[pcount]="count()"` se value down. Child mein buttons, `output<number>()` se delta emit. Parent `(changedNumber)="onClickButton($event)"` se sunta, apna signal update karta.
 >
-> Along the way I hit the bug where I forgot `()` on the signal, and the screen showed `[Signal (count): 0]1`. That taught me two things: a signal needs `()` to be read, and `any` was hiding the bug from TypeScript — it let a string flow through a channel that should carry a number."
-
-**Why this is a strong answer:** it's mine, it has a real bug and a real fix, and it proves the *why* rather than reciting syntax.
-
-### Status
-- ✅ Concept proven by building the counter app.
-- ⏳ Counter final verification (increment/decrement confirmed working, zero console errors) — **pending**.
-- ⏳ `JobCard` integration of `statusChange` output — **not yet applied**.
+> Ek bug mila — signal pe `()` bhool gaya, screen pe `[Signal (count): 0]1`. Sikhaya: signal `()` se read hota, aur `any` ne string ko number channel mein jaane diya."
 
 ---
 
-## 🔁 HOW TO REMEMBER THIS (retention system)
+## Day 4 — Routing
 
-### The six rules (see top of file)
-Memorize only those six. Everything else is derivable with a docs tab open.
-
-### What NOT to memorize
-- Exact syntax of `input.required<number>()` — look it up; the *concept* is what matters.
-- `Record<>`, `.map()`, spread `{ ...job }` — that's JavaScript, not Angular.
-- CSS, file paths, CLI commands — reference material.
-- Exact `$event` mechanics — you only need **"`$event` is whatever the child emitted."**
-
-**Rules > syntax.** Forgetting syntax costs 60 seconds. Forgetting a rule produces subtly wrong code you can't diagnose.
-
-### The 2-minute end-of-day drill (this is the whole secret)
-Close all files. On a blank page, write from memory:
-1. **The six rules.**
-2. **The round trip** in numbered steps, for the counter app — *without looking.*
-3. **One "why" answer** — e.g. *"Why new references?"* → *"OnPush compares references; mutation keeps the same reference, so the signal doesn't emit and the UI goes stale."*
-
-Then open the code and check. **The gap between what you wrote and what's correct is the only thing worth studying.**
-
-### The schedule (the part people skip)
-| When | What | Time |
+### Teen pieces
+| Piece | Kaam | Kahan |
 |---|---|---|
-| End of each day | The 2-min drill | 2 min |
-| Day +1 | Redo yesterday's drill | 2 min |
-| Day +3 | Redo it | 2 min |
-| Day +7 | Redo it | 2 min |
-| Day +30 | Reread the six rules + round trip | 10 min |
-| Night before interview | Reread this file | 20 min |
+| **Routes array** | URL → component mapping | `app.routes.ts` |
+| **`routerLink`** | URL badalta **bina reload** | template |
+| **`<router-outlet />`** | Socket jahan routed component aata | `app.html` |
 
-~15 minutes total across a month. **Four recalls spread over a month beat four hours of cramming.**
+### Route syntax
+```ts
+const routes: Routes = [
+  { path: '', redirectTo: 'jobs', pathMatch: 'full' },
+  { path: 'jobs', component: JobsPage },
+  { path: 'stats', component: Stats },
+];
+```
 
-### The teach-it test (strongest)
-Once a week, explain **one-way data flow with `[ ]` / `( )`** out loud, to an imaginary interviewer, in **under 60 seconds**, no notes. If you stumble, you don't know it yet — stumbling tells you exactly what to re-drill.
+### Interview one-liners
+- **`routerLink` vs `<a href>`:** `href` = browser naya page load (poora reload, state gaya). `routerLink` = Angular router URL History API se badalta, **document reload nahi** — yahi SPA banata.
+- **`<router-outlet>`:** placeholder directive. Matching component outlet ke **saath (baaju)** render hota, andar nahi.
+- **`RouterLink` import karna padta** — `imports: []` mein. Warna: *"Can't bind to 'routerLink'..."* — app **compile hi nahi hoti**.
 
-### The one-sentence version
-> **"Six rules, a 2-minute drill, and a story I can retell."**
+### ⭐ Sabse important lesson
+- **Component state navigation pe reset hota hai.** Component ke andar data = component destroy hone pe gaya.
+- **Interview Q:** *"Where should shared state live?"* → **Component mein nahi, service mein.** (Day 5 fix.)
+
+### Trap — output ka naam exact match
+- Child `output()` variable ka naam = parent ke `( )` ke andar ka naam. **Exact.**
+- Mismatch → Angular DOM event samajhta → `$event` type `Event` → error: *"Argument of type 'Event' is not assignable to parameter of type 'number'."*
 
 ---
 
-## Progress log
-- ✅ Day 1: Node LTS installed, CLI 22.3.0, project created, skeleton understood, placeholder replaced, committed.
-- ✅ Day 2: `Job` model + `JobCard` component (signal input + OnPush), `@for`/`track`/`@empty` in `App`, parent→child flow understood, committed.
-- 🔄 Day 3: Outputs concept learned by building a parent/child counter. Four bugs found and fixed. **Final counter verification + `JobCard` integration pending.**
+## 🔁 RETENTION
+
+### Kya yaad karna
+Sirf **Six Rules**. Baaki docs tab se 60 sec mein derive ho jata hai.
+
+### Kya yaad nahi karna
+`input.required<number>()` ka syntax, `Record<>`, `.map()`, CSS, file paths, `$event` mechanics. **Rules > syntax.**
+
+### 2-minute end-of-day drill (poora secret)
+Files band. Blank page. Memory se:
+1. **Six Rules.**
+2. **Round trip** numbered steps mein, counter ke liye — bina dekhe.
+3. **Ek "why"** — e.g. *"Naya reference kyun?"* → *"OnPush references compare karta; mutation same reference rakhta, isliye signal emit nahi hota."*
+
+Phir code kholke check. **Jo gap hai — sirf woh padho.**
+
+### Schedule
+| Kab | Kya | Time |
+|---|---|---|
+| Har din end | 2-min drill | 2 min |
+| Day +1, +3, +7 | Drill dobara | 2 min |
+| Day +30 | Six Rules + round trip reread | 10 min |
+| Interview se pehle raat | Poora file | 20 min |
+
+~15 min/month. **4 recalls > 4 hours cramming.**
+
+### Teach-it test
+Hafte mein ek baar: one-way data flow 60 sec mein bolke samjhao, notes ke bina. Atak gaye = abhi nahi aata.
+
+### Ek line
+> **"Six rules, 2-minute drill, aur ek story jo main suna sakta hoon."**
+
+---
