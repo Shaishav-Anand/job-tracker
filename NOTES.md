@@ -306,3 +306,62 @@ export class JobService {
 
 ### Interview one-liner (memorize)
 > "Shared state should live in a root-provided service, not in a component. The service exposes a read-only signal via `asReadonly()` — components read but can't mutate. All mutations go through service methods, where the business logic also lives. The root injector ensures a single instance, **created lazily on first injection**, shared by all consumers. Under OnPush, updates must produce **new references**."
+
+
+## Day 6 — HTTP (HttpClient)
+
+### Kyun
+- Data hardcoded tha (`signal([...])`). Ab server se aayega — `public/jobs.json` se fetch.
+- **Interview Q:** *"How do you fetch data from a backend?"* → `HttpClient` + `Observable` → signal mein convert.
+
+### Setup
+- `provideHttpClient()` `app.config.ts` mein add — bina yeh `inject(HttpClient)` pe **"NullInjectorError: No provider for HttpClient"**.
+- Service mein: `private http = inject(HttpClient)`. Wahi `inject()` jo service ke liye use kiya.
+
+### GET — Observable, signal nahi
+```ts
+loadJobs() {
+  this._loading.set(true);
+  this.http.get<Job[]>('jobs.json').subscribe((data) => {
+    this._jobs.set(data);
+    this._loading.set(false);
+  });
+}
+```
+- `get<Job[]>(url)` — **type dena zaroori** (Rule 6, `any` nahi).
+- **Observable lazy hai** — `get()` likhne se request **nahi** jaati. **`.subscribe()` pe jaati hai.** ⭐
+- `subscribe(data => ...)` — success callback. Data aaye → signal `set` → UI update.
+- **Observable kyun, signal nahi:** HTTP async hai, time lagta hai. Signal abhi ki value rakhta, Observable future ki wada.
+
+### `ngOnInit` — HTTP call ki jagah
+```ts
+export class JobsPage implements OnInit {
+  ngOnInit(): void {
+    this.jobService.loadJobs();
+  }
+}
+```
+- Component **ready** hone pe ek baar chalta. Constructor se alag — HTTP calls ke liye correct.
+- `jobs = this.jobService.jobs` — service signal ko expose. `loading = this.jobService.loading` — loading state ke liye.
+
+### Loading state — signal se
+```ts
+private readonly _loading = signal(false);
+readonly loading = this._loading.asReadonly();
+```
+Template:
+```html
+@if (loading()) { <p>Loading jobs...</p> }
+@else { @for (job of jobs(); track job.id) { <app-job-card ... /> } }
+```
+
+### ⭐ Trap — output naam exact match (2 baar ho chuka)
+- Child `statusChangeChild` = parent `(statusChange)` **nahi match** → Angular DOM event samajhta → error: *"Argument of type 'Event' is not assignable to parameter of type 'number'."*
+- Child ke `output()` variable ka naam = parent ke `( )` mein exact same. **Hamesha.**
+
+### TODO (baad mein — abhi happy path chal raha hai)
+- **Error handling:** `catchError` + `of([])` — request fail hone pe `loading` stuck rehta hai. Fix: `catchError` mein safe fallback return karo, ya `HttpClient` **interceptors** mein centralize karo (Day 7+).
+- **`toSignal()`:** Observable → signal bridge (`@angular/core/rxjs-interop`). Abhi manual `.subscribe` use kiya, yeh alternative hai.
+
+### Interview one-liner (memorize)
+> "I inject `HttpClient` in a service. GET returns an Observable — I subscribe in a method called from `ngOnInit`, then set a signal with the data. I track loading with a separate signal. The Observable is lazy — the request only fires on subscribe. Components never call HTTP directly; they read the service's signal."
