@@ -54,12 +54,12 @@ export class JobService {
     );
   }
 
-  addJob(company : string): void{
+  addJob(company : string,role : string): void{
 
     const newJob: Job = {
       id : Date.now(),
       company : company,
-      role : 'Developer',
+      role : role,
       status : 'applied'
     }
 

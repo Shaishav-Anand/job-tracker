@@ -26,19 +26,28 @@ export class JobsPage {
   }
 
   private readonly form = new FormGroup({
-    company : new FormControl('',[Validators.required])
+    company : new FormControl('',[Validators.required]),
+    role : new FormControl('',[Validators.required])
   })
 
 
   protected onSubmit(){
     if(this.form.invalid) 
       return
-    this.jobService.addJob(this.form.controls.company.value ?? '')
+    this.jobService.addJob(this.form.controls.company.value ?? '',this.form.controls.role.value ?? '')
     this.form.reset()
   }
 
   
+  get companyInvalid(): boolean {
+    const c = this.form.controls.company;
+    return c.invalid && c.touched;
+  }
 
+  get roleInvalid(): boolean {
+    const c = this.form.controls.role;
+    return c.invalid && c.touched;
+  }
 
 
 
