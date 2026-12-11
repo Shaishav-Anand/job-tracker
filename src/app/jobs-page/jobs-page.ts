@@ -10,9 +10,15 @@ import { JobService } from '../job.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JobsPage {
+
   private jobService = inject(JobService);
 
   protected readonly jobs = this.jobService.jobs;
+  protected readonly loading = this.jobService.loading;
+
+  ngOnInit(){
+    this.jobService.loadJobs()
+  }
 
   protected onStatusChange(id: number): void {
     this.jobService.updateStatus(id);

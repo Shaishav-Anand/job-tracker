@@ -1,7 +1,11 @@
-<section class="job-list">
-  @for (job of jobs(); track job.id) {
-    <app-job-card [job]="job" (statusChangeChild)="onStatusChange($event)" />
-  } @empty {
-    <p>No applications yet.</p>
-  }
-</section>
+@if (loading()) {
+  <p>Loading jobs...</p>
+} @else {
+  <section class="job-list">
+    @for (job of jobs(); track job.id) {
+      <app-job-card [job]="job" (statusChangeChild)="onStatusChange($event)" />
+    } @empty {
+      <p>No applications yet.</p>
+    }
+  </section>
+}

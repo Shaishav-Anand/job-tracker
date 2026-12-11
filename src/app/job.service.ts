@@ -1,5 +1,7 @@
-import { Service, signal } from '@angular/core';
+import { inject, Service, signal } from '@angular/core';
 import { Job, JobStatus } from './job.model';
+import { HttpClient } from '@angular/common/http';
+import { tick } from '@angular/core/testing';
 
 function getNextStatus(current: JobStatus): JobStatus {
   if (current === 'applied') {
@@ -13,13 +15,23 @@ function getNextStatus(current: JobStatus): JobStatus {
 
 @Service()
 export class JobService {
-  private readonly _jobs = signal<Job[]>([
-    { id: 1, company: 'XYZ', role: 'Angular Developer', status: 'applied' },
-    { id: 2, company: 'ABC', role: 'Frontend Engineer', status: 'interview' },
-    { id: 3, company: 'Acme', role: 'UI Developer', status: 'offer' },
-  ]);
+  
+  private http = inject(HttpClient)
 
+  private readonly _jobs = signal<Job[]>([])
   readonly jobs = this._jobs.asReadonly();
+
+  private _loading = signal<Boolean>(false)
+  readonly loading = this._loading.asReadonly();
+
+  loadJobs() {
+    this._loading.set(true);
+
+    this.http.get<Job[]>('jobs.json').subscribe((data) => {
+      this._jobs.set(data);
+      this._loading.set(false);
+    });
+}
 
   updateStatus(id: number): void {
     this._jobs.update((jobs) =>
