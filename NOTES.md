@@ -365,3 +365,35 @@ Template:
 
 ### Interview one-liner (memorize)
 > "I inject `HttpClient` in a service. GET returns an Observable — I subscribe in a method called from `ngOnInit`, then set a signal with the data. I track loading with a separate signal. The Observable is lazy — the request only fires on subscribe. Components never call HTTP directly; they read the service's signal."
+
+## Day 7 — Error Handling & Interceptors
+
+### Asli bug jo mila
+- `loadJobs()` mein `.subscribe(data => ...)` sirf **success** pe chalta hai.
+- Request **fail** ho → success callback **nahi chalta** → `loading.set(false)` **nahi chalta** → **"Loading..." hamesha stuck**.
+- **Interview Q:** *"How do you handle HTTP errors?"* → **Error channel alag hota hai**, success callback nahi chalta.
+
+### Fix — do tareeke (dono valid)
+**1. Simple — `subscribe` mein `error` callback:**
+```ts
+this.http.get<Job[]>('jobs.json').subscribe({
+  next: (data) => { this._jobs.set(data); this._loading.set(false); },
+  error: () => { this._jobs.set([]); this._loading.set(false); },
+});
+```
+**2. RxJS — `catchError` + `of([])`:**
+- `pipe(catchError(...))` = error pakdo
+- `of([])` = error ki jagah empty array do (safe fallback)
+- Phir success callback **bhi chalta** → loading off
+
+**Rule:** Error pe **hamesha** `loading.set(false)` chale — warna stuck spinner.
+
+### Interceptor — concept (syntax yaad nahi karna)
+> **"An HTTP interceptor is a function that sits between the app and the server. It can inspect or modify every request before it goes out, and every response before it comes back. I use it for cross-cutting concerns: auth tokens, centralized error logging, global loading spinner. One interceptor covers all HTTP calls — no need to repeat logic in every service."**
+
+**Kab use:** Auth header, error logging, retry, global spinner, request timing.
+
+**Register:** `provideHttpClient(withInterceptors([myInterceptor]))` — `app.config.ts` mein.
+
+### Ek line mein
+> **"Component mein HTTP nahi — service mein. Service mein success + error dono handle. Cross-cutting concerns interceptor mein."**
