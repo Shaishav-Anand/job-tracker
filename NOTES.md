@@ -463,3 +463,72 @@ addJob(company: string) {
 
 ### Interview one-liner (memorize)
 > "Reactive forms define the model in TypeScript with FormGroup and FormControl. The template binds via `[formGroup]` and `formControlName`. Validation is added as validators on the control, and the button disables when `form.invalid`. On submit, the handler guards against invalid state, calls the service, and resets the form."
+
+
+## Day 8 (Part 2) — Validation Error Messages
+
+### `touched` vs `dirty` — interview classic
+| Flag | Kab `true` |
+|---|---|
+| **`touched`** | Field pe click kiya, phir **blur** kiya |
+| **`dirty`** | Field mein **kuch type** kiya |
+| **`invalid`** | Validation fail (required khaali) |
+
+**`touched` = user ne field chhoda. `dirty` = user ne likha.** Alag flags.
+
+### ⭐ Error dikhane ka rule
+> **Error tabhi dikhao jab `invalid` **AUR** `touched` — dono ho.**
+
+- Sirf `invalid` check karo → page load pe **saare fields red** (sab khaali hain) → bura UX.
+- `touched` ke bina error dikhana = user ko darr, jabki usne kuch kiya hi nahi.
+
+### Getter pattern — template saaf rakhne ke liye
+```ts
+get companyInvalid(): boolean {
+  const c = this.form.controls.company;
+  return c.invalid && c.touched;
+}
+```
+Template:
+```html
+@if (companyInvalid) {
+  <p class="error">Company required hai</p>
+}
+```
+Bina getter ke template mein lamba expression hota — getter padhne mein saaf.
+
+### ⭐ Angular ki automatic CSS classes (interview Q)
+Jab control ki state badalti hai, Angular **automatically** yeh classes add karta:
+| Class | Kab |
+|---|---|
+| `ng-invalid` | Control invalid |
+| `ng-valid` | Control valid |
+| `ng-touched` | Blur ho chuka |
+| `ng-untouched` | Abhi blur nahi hua |
+| `ng-dirty` | Type kiya |
+| `ng-pristine` | Abhi type nahi kiya |
+
+**Koi code nahi likhna** — CSS mein target karo:
+```css
+input.ng-invalid.ng-touched {
+  border-color: #dc2626;
+}
+```
+
+**Interview:** *"How do you style invalid fields?"* → *"Angular adds `ng-invalid`, `ng-touched`, `ng-dirty` automatically. I style them in CSS — no component code needed."*
+
+### Multiple fields ka pattern
+- Har field ka **apna `FormControl`** (`company`, `role`)
+- Har field ka **apna getter** (`companyInvalid`, `roleInvalid`)
+- Har field ke neeche **apna error message**
+- `form.invalid` = **koi bhi field** invalid ho toh `true` (button disable ke liye)
+
+### Submit pe guard
+```ts
+if (this.form.invalid) return;
+```
+- `(ngSubmit)` **Enter** pe bhi chalta — invalid form Enter se submit na ho.
+- `[disabled]="form.invalid"` button ko rokta, par Enter key ko nahi. **Guard dono cover karta.**
+
+### Interview one-liner (memorize)
+> "I show validation errors only when a control is both invalid and touched — otherwise errors would flash on page load before the user has interacted. Angular adds `ng-invalid`, `ng-touched`, `ng-dirty` classes automatically, so I style them in CSS. On submit, I guard against `form.invalid` because ngSubmit also fires on Enter."
