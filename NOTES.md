@@ -397,3 +397,69 @@ this.http.get<Job[]>('jobs.json').subscribe({
 
 ### Ek line mein
 > **"Component mein HTTP nahi — service mein. Service mein success + error dono handle. Cross-cutting concerns interceptor mein."**
+
+
+## Day 8 (Part 1) — Reactive Forms
+
+### Kyun reactive
+- **Template-driven** = form HTML mein (`ngModel`). Simple forms ke liye.
+- **Reactive** = form **TypeScript mein** (`FormGroup`). Bade/complex forms, validation, dynamic fields. **Industry standard.**
+- **Interview Q:** *"Reactive vs template-driven?"* → **"Reactive keeps the form model in TypeScript — the template mirrors it. Easier to validate, test, and generate dynamically."**
+
+### Do words
+- **`FormControl`** = **ek field** (value + valid state)
+- **`FormGroup`** = **fields ka container** (poora form)
+
+### TS side — form define
+```ts
+form = new FormGroup({
+  company: new FormControl('', [Validators.required]),
+});
+```
+
+### Template side — form se jodo
+```html
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+  <input formControlName="company" />
+  <button type="submit" [disabled]="form.invalid">Add Job</button>
+</form>
+```
+
+**Do bindings (⭐ interview):**
+| Code | Kaam |
+|---|---|
+| `[formGroup]="form"` | Form ko TS group se jodta (**square brackets**) |
+| `formControlName="company"` | Input ko group ke field se jodta (**bina brackets** — directive hai) |
+
+### `ReactiveFormsModule` import karna zaroori
+- Component ke `imports: []` mein add karo. Warna: *"Can't bind to 'formGroup'"* — **compile error**.
+- Wahi Rule — template jo use kare, imports mein hona chahiye.
+
+### `(ngSubmit)` vs `(click)`
+- **`(ngSubmit)`** = Enter key + button click dono pe chalta. **Forms mein hamesha yeh use karo.**
+- `(click)` = sirf mouse click pe.
+
+### Validators — basic
+- `Validators.required` — khaali allowed nahi.
+- `form.invalid` — form mein koi bhi error ho toh `true`.
+- Submit handler mein **guard**: `if (this.form.invalid) return;` — invalid form kabhi submit nahi ho.
+
+### Submit ke baad — `form.reset()`
+- Form ko empty kar deta. User agla job add kar sake.
+- **Reset ke bina** — purani value input mein reh jaati, user ko manually delete karni padti.
+
+### Service mein add — naya reference
+```ts
+addJob(company: string) {
+  const newJob = { id: Date.now(), company, role: 'Developer', status: 'applied' };
+  this._jobs.update((jobs) => [...jobs, newJob]);   // ← naya array
+}
+```
+- **`[...jobs, newJob]`** — spread. **Naya array** → OnPush re-render (Rule 4).
+
+### Signal ki wajah se sab kuch apne aap update
+- `_jobs` signal update → `JobsPage` + `Stats` dono **apne aap** re-render.
+- **Manual "refresh" nahi karna** — signal ka fayda.
+
+### Interview one-liner (memorize)
+> "Reactive forms define the model in TypeScript with FormGroup and FormControl. The template binds via `[formGroup]` and `formControlName`. Validation is added as validators on the control, and the button disables when `form.invalid`. On submit, the handler guards against invalid state, calls the service, and resets the form."
