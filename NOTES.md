@@ -532,3 +532,65 @@ if (this.form.invalid) return;
 
 ### Interview one-liner (memorize)
 > "I show validation errors only when a control is both invalid and touched — otherwise errors would flash on page load before the user has interacted. Angular adds `ng-invalid`, `ng-touched`, `ng-dirty` classes automatically, so I style them in CSS. On submit, I guard against `form.invalid` because ngSubmit also fires on Enter."
+
+
+## Day 9 — Lazy Loading
+
+### Kyun
+- Eager: saare components **initial bundle** mein — user ne dekhe bhi nahi, download ho gaye.
+- Lazy: har route ka **alag chunk**, sirf route pe jaate hi download.
+- **Fayda:** initial load tez, bundle chhota.
+
+### Eager vs Lazy — syntax
+**Eager (nahi karte ab):**
+```ts
+import { JobsPage } from './jobs-page/jobs-page';
+{ path: 'jobs', component: JobsPage }
+```
+**Lazy (yeh use karte hain):**
+```ts
+{
+  path: 'jobs',
+  loadComponent: () => import('./jobs-page/jobs-page').then((m) => m.JobsPage),
+}
+```
+
+### ⭐ static `import` vs dynamic `import()` — interview Q
+| | `import { X } from './x'` (static) | `import('./x')` (dynamic) |
+|---|---|---|
+| Kab run | **Compile time** (file top) | **Runtime** (jab call ho) |
+| Result | Direct value | **Promise** (resolve hoti) |
+| Bundle | Main chunk mein | **Alag chunk** |
+| Use | Turant chahiye | **On-demand** |
+
+**`loadComponent` dynamic import use karta hai** → chunk alag banta → route pe download.
+
+### `loadComponent` line ka matlab
+```ts
+loadComponent: () => import('./jobs-page/jobs-page').then((m) => m.JobsPage)
+```
+- `() => ...` — function jo Angular **route match pe** call karta
+- `import('./path')` — dynamic, **Promise** deta
+- `.then((m) => m.JobsPage)` — module `m` se **`JobsPage` class** nikaalo
+- `m` = module object — saare exports usme
+
+### `loadComponent` vs `loadChildren`
+- **`loadComponent`** — **ek standalone component** lazy load
+- **`loadChildren`** — **feature module ki child routes** lazy load (jab multiple pages ek feature mein hon)
+
+### Kaise verify
+**Network tab:**
+1. F12 → Network → filter **JS** → cache disable
+2. Page reload → `main.js` aata
+3. `stats` ka chunk **nahi** dikhta ❗
+4. `/stats` pe click → **naya `.js` chunk** download
+
+**Build se:**
+```bash
+ng build
+```
+→ `dist/job-tracker/browser/` mein **alag `.js` files** per lazy route (`chunk-XXXX.js`, `jobs-page-XXXX.js`, etc.) — **proof.**
+
+### Interview one-liner (memorize)
+> "Lazy loading uses dynamic `import()` to split the app into chunks. Each lazy route loads its component only when the route is first visited, reducing the initial bundle. I verify by checking the Network tab — the chunk isn't downloaded until navigation — and by inspecting `ng build` output, where each lazy route produces its own chunk file."
+
