@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { JobCard } from '../job-card/job-card';
 import { JobService } from '../job.service';
+import { FormControl, FormGroup, Validators , ReactiveFormsModule} from '@angular/forms';
 
 @Component({
   selector: 'app-jobs-page',
-  imports: [JobCard],
+  imports: [JobCard,ReactiveFormsModule],
   templateUrl: './jobs-page.html',
   styleUrl: './jobs-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,4 +24,23 @@ export class JobsPage {
   protected onStatusChange(id: number): void {
     this.jobService.updateStatus(id);
   }
+
+  private readonly form = new FormGroup({
+    company : new FormControl('',[Validators.required])
+  })
+
+
+  protected onSubmit(){
+    if(this.form.invalid) 
+      return
+    this.jobService.addJob(this.form.controls.company.value ?? '')
+    this.form.reset()
+  }
+
+  
+
+
+
+
+
 }

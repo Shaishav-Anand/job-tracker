@@ -2,6 +2,7 @@ import { inject, Service, signal } from '@angular/core';
 import { Job, JobStatus } from './job.model';
 import { HttpClient } from '@angular/common/http';
 import { tick } from '@angular/core/testing';
+import { catchError, of } from 'rxjs';
 
 function getNextStatus(current: JobStatus): JobStatus {
   if (current === 'applied') {
@@ -24,14 +25,26 @@ export class JobService {
   private _loading = signal<Boolean>(false)
   readonly loading = this._loading.asReadonly();
 
-  loadJobs() {
-    this._loading.set(true);
+  // loadJobs() {
+  //   this._loading.set(true);
 
-    this.http.get<Job[]>('jobs.json').subscribe((data) => {
-      this._jobs.set(data);
-      this._loading.set(false);
-    });
-}
+  //   this.http.get<Job[]>('jobs.json').subscribe((data) => {
+  //     this._jobs.set(data);
+  //     this._loading.set(false);
+  //   })
+  // }
+
+  loadJobs(){
+    const dataFromServer = this.http.get<Job[]>('jobs.json')
+
+    dataFromServer
+      .subscribe((data)=>{
+        this._jobs.set(data)
+        this._loading.set(false)
+      }
+      )
+
+  }
 
   updateStatus(id: number): void {
     this._jobs.update((jobs) =>
@@ -40,4 +53,18 @@ export class JobService {
       ),
     );
   }
+
+  addJob(company : string): void{
+
+    const newJob: Job = {
+      id : Date.now(),
+      company : company,
+      role : 'Developer',
+      status : 'applied'
+    }
+
+    this._jobs.update((jobs)=>[...jobs,newJob])
+
+  }
+
 }

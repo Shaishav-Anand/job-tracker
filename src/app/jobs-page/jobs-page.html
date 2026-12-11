@@ -1,3 +1,8 @@
+<form [formGroup] = "form" (ngSubmit) = "onSubmit()" class="add-form" >
+  <input formControlName = 'company'>
+  <button type="submit" [disabled] = 'form.invalid' >Add</button>
+</form>
+
 @if (loading()) {
   <p>Loading jobs...</p>
 } @else {
