@@ -594,3 +594,149 @@ ng build
 ### Interview one-liner (memorize)
 > "Lazy loading uses dynamic `import()` to split the app into chunks. Each lazy route loads its component only when the route is first visited, reducing the initial bundle. I verify by checking the Network tab — the chunk isn't downloaded until navigation — and by inspecting `ng build` output, where each lazy route produces its own chunk file."
 
+## Day 10 (Part 1) — RxJS Operators: debounceTime, distinctUntilChanged
+
+### Problem
+- Har keystroke pe filter/API call = lag + wasteful (4 keystrokes = 4 calls)
+- Chahiye: user type kare, **ruk jaye**, tab action
+
+### Observable = stream
+- `valueChanges` = har keystroke pe **naya value emit**
+- **Operator** = stream ke **beech mein** baithta, stream **badal deta** (kam emissions, delayed, transformed)
+
+### `debounceTime(300)` — silence ka intezaar
+- *"Agar agla value 300ms ke andar aaye → purana drop. 300ms tak **koi naya value na aaye** (silence) → tab emit."*
+- 4 keystrokes jaldi-jaldi → **1 emission**
+- **Matlab:** user type karna band kare 300ms tak, tab action
+
+### `distinctUntilChanged()` — consecutive duplicates skip
+- *"Agar naya value **pichle emitted** ke barabar → skip."*
+- **Sirf consecutive** — `abc` → `ab` → `abc` = **skip nahi** (beech mein `ab` aa gaya)
+- **Asli use cases:** route params re-navigation, BehaviorSubject same value, WebSocket duplicate messages
+- **Form typing mein rare** — value change hone pe hi event fire hota
+
+### `pipe()` — operators chain
+```ts
+this.searchControl.valueChanges
+  .pipe(
+    debounceTime(300),
+    distinctUntilChanged(),
+  )
+  .subscribe((term) => this.searchTerm.set(term));
+```
+- **Left → right** flow
+- Har operator pichle ka output leta, transform karta, aage deta
+
+### `[formControl]` (singular) vs `[formGroup]`
+- **`[formGroup]`** = poora form group bind
+- **`[formControl]`** = ek individual control (group ke bahar)
+- Search input ke liye `[formControl]="searchControl"` — simple ek field
+
+### `nonNullable: true`
+```ts
+new FormControl('', { nonNullable: true })
+```
+- Value **kabhi `null` nahi** hogi — TypeScript type clean (`string`, `string | null` nahi)
+- `reset()` pe bhi empty string, `null` nahi
+
+### Subscription kahan — `constructor` vs `ngOnInit`
+- **`constructor`** — component banne pe ek baar (subscriptions ke liye common)
+- **`ngOnInit`** — inputs set hone ke baad (HTTP calls ke liye standard)
+- Dono chalte; team convention follow karo. Abhi: subscriptions constructor, HTTP ngOnInit.
+
+### Derived state — getter se filter
+```ts
+protected get filteredJobs(): Job[] {
+  const term = this.searchTerm().toLowerCase();
+  if (!term) return this.jobs();
+  return this.jobs().filter((j) => j.company.toLowerCase().includes(term));
+}
+```
+- **Getter** template mein `filteredJobs` se padha jata
+- Signal `searchTerm` badle → getter phir chalta → template update
+- **Interview note:** bade lists ke liye `computed()` better (caching), par getter simple hai
+
+### `debounceTime` vs `distinctUntilChanged` — alag kaam
+| Operator | Kya karta |
+|---|---|
+| `debounceTime` | **Silence** ka intezaar — timing |
+| `distinctUntilChanged` | **Consecutive same** skip — value |
+
+
+### `CONST VS READONLY`
+
+function foo() {
+  const name = 'Rahul';   // ✅ works
+  // name = 'Amit';       // ❌ reassignment fail
+}
+
+class Foo {
+  const bar = '';          // ❌ SYNTAX ERROR
+  readonly baz = '';       // ✅ works
+}
+
+Both cannot be reassignable but used at different places.
+
+
+
+### Interview one-liner (memorize)
+> "`debounceTime(300)` waits for 300ms of silence before emitting — prevents reacting on every keystroke. `distinctUntilChanged` skips consecutive duplicate values. Combined in a `pipe`, they throttle a search down to one action after the user pauses."
+
+
+
+## Day 10 (Part 2) — switchMap & Flattening Operators
+
+### Problem — race condition
+- Search API pe har keystroke → request
+- User `"ab"` type kare (slow, 800ms), phir `"abc"` (fast, 200ms)
+- `"abc"` response **pehle** → screen sahi
+- `"ab"` response **baad** → **screen overwrite** stale data ❌
+- **User ne `"abc"` type kiya, screen pe `"ab"` results** — yeh race condition hai
+
+### `switchMap` — latest only
+- **Naya value aaye → purana internal subscription cancel, naya subscribe**
+- Sirf **latest** ka response process hota
+- **Desi:** delivery boy — naya order aaye → purana chhod, naya le
+
+### Code pattern
+```ts
+valueChanges.pipe(
+  debounceTime(300),
+  distinctUntilChanged(),
+  switchMap((term) => this.jobService.searchJobs(term)),  // ← real HTTP
+).subscribe((results) => this.results.set(results));
+```
+
+### ⭐ Char flattening operators — interview table
+| Operator | Policy | Kab use |
+|---|---|---|
+| **`switchMap`** | **Latest only** — purana **cancel** | **Search, typeahead** |
+| **`concatMap`** | **Queue** — ek khatam, phir doosra | Ordered writes (step 1 → 2 → 3) |
+| **`mergeMap`** | **Parallel** — sab saath | Independent parallel tasks |
+| **`exhaustMap`** | **Ignore new** — jab tak ek chal raha | **Double submit prevent** |
+
+**Trick:** switch = switch to new · concat = line mein · merge = sab saath · exhaust = busy toh mana
+
+**Interview Q:** *"Difference between switchMap and concatMap?"*
+→ **"switchMap cancels the previous inner Observable when a new value arrives — latest wins. concatMap queues them — each finishes before the next starts. No cancellation in concatMap."**
+
+### Test pattern — kaise verify
+- `delay(3000)` fake delay add karo (real API ki jagah)
+- `tap(t => console.log('✔ Finished:', t))` — side effect log
+- **Fast type karo** — `"ab"` → 1s ruko → `"c"` type
+- **Expected:** `✔ Finished: ab` **NAHI aana chahiye** (cancel hua)
+- Sirf `✔ Finished: abc` aaye → **switchMap proven**
+
+**Agar purana log aata hai** → typing slow thi (purana request khatam ho gaya cancel karne se pehle). Test fast karo ya `delay` badhao.
+
+### `tap` kya hai
+- **`tap(fn)`** = side effect ke liye — value **nahi badalta**, bas kuch kaam karta (log, debug)
+- **Interview:** *"tap is for side effects like logging without affecting the stream."*
+
+### Demo ke baad revert
+- Demo code (`of(term).pipe(delay(3000))`) sirf **seekhne** ke liye
+- Real app mein: `switchMap((term) => this.jobService.searchJobs(term))`
+- **Same pattern, sirf inner Observable badalta** (fake delay → real HTTP)
+
+### Interview one-liner (memorize)
+> "switchMap unsubscribes from the previous inner Observable when a new outer value arrives — only the latest response is processed. This prevents race conditions in search: if the user types faster than the API responds, older responses are discarded instead of overwriting newer ones. The other flattening operators differ in concurrency policy: concatMap queues, mergeMap runs in parallel, exhaustMap ignores new values while one is in flight."
