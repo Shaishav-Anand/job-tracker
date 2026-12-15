@@ -740,3 +740,90 @@ valueChanges.pipe(
 
 ### Interview one-liner (memorize)
 > "switchMap unsubscribes from the previous inner Observable when a new outer value arrives — only the latest response is processed. This prevents race conditions in search: if the user types faster than the API responds, older responses are discarded instead of overwriting newer ones. The other flattening operators differ in concurrency policy: concatMap queues, mergeMap runs in parallel, exhaustMap ignores new values while one is in flight."
+
+
+## Day 11 — Route Params (`/jobs/:id`)
+
+### Kyun
+- Ek job ka detail page chahiye — URL se specific job identify ho
+- Deep link: `/jobs/2` bookmark/share ho sake
+
+### `:id` — URL ka placeholder
+```ts
+{ path: 'jobs/:id', loadComponent: () => ... }
+```
+- `/jobs/1` → `id` = `"1"` (string)
+- `/jobs/42` → `id` = `"42"`
+- **URL se aane wali har cheez STRING hoti hai** — convert karna padta hai
+- **Interview trap:** `"42" === 42` → false. `Number(...)` se convert karo.
+
+### `ActivatedRoute` — URL se value
+```ts
+private route = inject(ActivatedRoute);
+const id = Number(this.route.snapshot.paramMap.get('id'));
+```
+
+### ⭐ `snapshot` vs `params` observable
+| | `snapshot` | `params` observable |
+|---|---|---|
+| Kya | **Ek baar** ki value | **Har change** pe nayi value |
+| Kab padha | Component bante waqt | Har param change pe |
+| Kab use | Fresh component per navigation | Same component, param badal sakta |
+
+**Bug scenario:** User `/jobs/1` → manually `/jobs/2`. **Component reuse** hota (same route pattern) → `ngOnInit` nahi chalta → **`snapshot` purani `"1"` deta** → XYZ hi dikhta ❌.
+
+**Fix:** `route.params.subscribe(params => ...)` — har change pe nayi value.
+
+**Tumhare app mein `snapshot` theek** — list → detail pe fresh component banta.
+
+### `find` vs `filter`
+| | `find` | `filter` |
+|---|---|---|
+| Return | **Pehla** match (ek object) ya `undefined` | **Saare** match (array) |
+| Use | Unique ID se ek item | List chahiye |
+
+**`getJobById` mein `find` kyun:** id unique, ek object chahiye. `filter` hota toh `@if (job)` mein array **hamesha truthy** (khaali bhi) → "not found" kabhi nahi dikhta ❌.
+
+### `routerLink` — dynamic URL
+```html
+<a [routerLink]="['/jobs', job().id]">View details</a>
+```
+- **Array form** — pehla part path, doosra variable. `['/jobs', 2]` → `/jobs/2`
+- String form `'/jobs/2'` bhi chalta, par dynamic ke liye array better
+
+### ⭐ `stopPropagation()` — nested click
+Card pe `(click)="advanceStatus()"` hai, aur andar link hai:
+```html
+<article (click)="advanceStatus()">
+  ...
+  <a [routerLink]="['/jobs', job().id]" (click)="$event.stopPropagation()">View</a>
+</article>
+```
+- **Bina `stopPropagation`** — link click **bubbling** karta → `article` ka click bhi chalta → **status advance ho jata** ❌
+- **`$event.stopPropagation()`** — event ko upar jaane se roko. **Sirf link navigate karega.**
+- **Interview Q:** *"You have a click handler on a card and a link inside it — clicking the link triggers both. How do you fix?"* → `$event.stopPropagation()`.
+
+### ⭐ Direct URL pe data load — edge case fix
+- **Normal flow** (`/jobs` → `/jobs/2`): `JobsPage.ngOnInit` ne `loadJobs()` call kiya → data ready ✅
+- **Direct `/jobs/2`**: `JobsPage` **banta hi nahi** → `loadJobs()` kabhi call nahi → `_jobs` khaali → "Job not found" ❌
+- **Fix:** JobDetail constructor mein:
+```ts
+constructor() {
+  if (this.jobService.jobs().length === 0) {
+    this.jobService.loadJobs();
+  }
+}
+```
+- *"Data khaali hai toh load karo, warna skip."* — no double fetch.
+
+### ⭐ `computed()` — reactive derived value
+- **Pehle `job` plain property** — constructor mein ek baar `getJobById()` call → `undefined` → HTTP response aane pe **update nahi hota** (plain property reactive nahi) ❌
+- **Ab `computed()`** — `_jobs` signal pe depend karta → jab `_jobs` badla, **khud recalculate** → template update ✅
+```ts
+protected readonly job = computed(() => this.jobService.getJobById(this.id));
+```
+- **`@if (job(); as j)`** — signal call, alias `j` (non-null value)
+- **Method bhi chalta** (`getJob()` har check pe chale) — computed **cached** hai, sirf dependency badle tab. Farak chhoti apps mein nahi.
+
+### Interview one-liner (memorize)
+> "For route parameters I use `ActivatedRoute.snapshot.paramMap.get('id')` when the component is created fresh per navigation. If the user can navigate between `/jobs/1` and `/jobs/2` without leaving the component, I use the `params` observable — snapshot holds the old value. URL params are always strings, so I convert with `Number()`. For the detail data I use `computed()` so it recalculates when the service's signal updates."
