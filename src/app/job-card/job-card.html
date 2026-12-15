@@ -1,10 +1,12 @@
-<article
-  class="card"
-  (click)="advanceStatus()"
-  tabindex="0"
-  (keydown.enter)="advanceStatus()"
->
-  <h3>{{ job().company }}</h3>
-  <p class="role">{{ job().role }}</p>
+<article class="card" (click)="advanceStatus()">
+  <div style="display: flex;justify-content: space-between;align-items: center;">
+    <h3>{{ job().company }}</h3>
+    <button (click)="deleteCard(job().id); $event.stopPropagation()" class="delete-btn" >X</button>
+  </div>
+    <p class="role">{{ job().role }}</p>
   <span class="status" [attr.data-status]="job().status">{{ job().status }}</span>
+  
+  <a class="view-link" [routerLink]="['/jobs', job().id]" (click)="$event.stopPropagation()">
+    View details
+  </a>
 </article>

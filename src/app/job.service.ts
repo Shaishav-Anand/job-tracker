@@ -54,6 +54,12 @@ export class JobService {
     );
   }
 
+  deleteUpdateCard(idNumber : number){
+    this._jobs.update((job)=>
+      job.filter((eachJob)=> eachJob.id !== idNumber)
+    )
+  }
+
   addJob(company : string,role : string): void{
 
     const newJob: Job = {
@@ -65,6 +71,10 @@ export class JobService {
 
     this._jobs.update((jobs)=>[...jobs,newJob])
 
+  }
+
+  getJobById(id:number){
+    return this._jobs().find((job) => job.id == id);
   }
 
 }

@@ -1,0 +1,11 @@
+<a routerLink="/jobs" class="back">← Back to jobs</a>
+
+@if (job(); as j) {
+  <article class="detail">
+    <h2>{{ j.company }}</h2>
+    <p class="role">{{ j.role }}</p>
+    <span class="status" [attr.data-status]="j.status">{{ j.status }}</span>
+  </article>
+} @else {
+  <p>Job not found.</p>
+}

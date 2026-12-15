@@ -53,3 +53,34 @@
   outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
+
+.view-link {
+  display: inline-block;
+  margin-top: 0.5rem;
+  color: #2563eb;
+  text-decoration: none;
+  font-size: 0.75rem;
+}
+.view-link:hover { text-decoration: underline; }
+
+.delete-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background-color: #fee2e2;
+  color: #dc2626;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.delete-btn:hover {
+  background-color: #dc2626;
+  color: white;
+}
+
+.delete-btn:active {
+  transform: scale(0.9);
+}

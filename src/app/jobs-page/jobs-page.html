@@ -7,17 +7,24 @@
   @if (roleInvalid) {
       <p>Role required hai</p>
     }
-  <button type="submit" [disabled] = 'form.invalid' >Add</button>
+  <button style="margin: auto;" type="submit" [disabled] = 'form.invalid' >Add</button>
 </form>
 
 @if (loading()) {
   <p>Loading jobs...</p>
 } @else {
   <section class="job-list">
-    @for (job of jobs(); track job.id) {
-      <app-job-card [job]="job" (statusChangeChild)="onStatusChange($event)" />
+    @for (job of filteredJobs; track job.id) {
+      <app-job-card [job]="job" (statusChangeChild)="onStatusChange($event)" (deleteCardIdChild)="deleteCardChange($event)" />
     } @empty {
       <p>No applications yet.</p>
     }
   </section>
 }
+<br>
+<br>
+<input
+  [formControl]="searchControl"
+  placeholder="Search by company..."
+  class="search-input"
+/>
