@@ -19,8 +19,8 @@ export class JobService {
   
   private http = inject(HttpClient)
 
-  private readonly _jobs = signal<Job[]>([])
-  readonly jobs = this._jobs.asReadonly();
+  private readonly _jobs = signal<Job[]>([])  //Line 1: _jobs ek writable signal hai. Isme .set() aur .update() se value badal sakte ho. Ye private hai, to sirf isi class ke andar change ho sakta hai.
+  readonly jobs = this._jobs.asReadonly();    //Line 2: jobs iska read-only version hai. Bahar ka koi bhi (component, template) isko sirf padh sakta hai, .set() ya .update() nahi kar sakta. Ye public hai.
 
   private _loading = signal<Boolean>(false)
   readonly loading = this._loading.asReadonly();

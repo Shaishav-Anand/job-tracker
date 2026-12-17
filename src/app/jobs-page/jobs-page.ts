@@ -81,6 +81,10 @@ export class JobsPage {
     return c.invalid && c.touched;
   }
 
+  hasUnsavedChanges(){
+    return this.form.dirty;
+  }
+
 
 
 
