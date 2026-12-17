@@ -890,5 +890,30 @@ hasUnsavedChanges(): boolean {
 - **In-app navigation** cover karta: router link click, back button (router ke andar), `router.navigate()`
 - **Page refresh (F5)** / **browser close** — **nahi** cover. Unke liye browser ka `beforeunload` event (Angular ka nahi — browser API)
 
+
+### `CanActivate` — entry guard (auth)
+```ts
+export const authGuard: CanActivateFn = () => {
+  const router = inject(Router);
+  const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+
+  if (!isLoggedIn) {
+    alert('Pehle login karo!');
+    router.navigate(['/jobs']);
+    return false;
+  }
+  return true;
+};
+```
+- **`CanActivateFn`** — type (CanDeactivateFn jaisa, par `<Component>` nahi — kisi bhi route ke liye)
+- **`inject(Router)`** — navigation ke liye
+- **`localStorage`** — browser storage (mock auth)
+- **`router.navigate(['/jobs'])`** — redirect
+- Route pe: `canActivate: [authGuard]`
+
+**Dono guards ek saath:** Source se nikalte waqt `CanDeactivate` → target pe enter karte waqt `CanActivate`. Order matter karta hai.
+
+**Test ke baad:** `localStorage.removeItem('isLoggedIn')` — warna logged in reh jayega.
+
 ### Interview one-liner (memorize)
 > "A CanDeactivate guard runs before navigating away from a route. It receives the component instance and returns true to allow navigation or false to block it. I use it with `form.dirty` to warn users about unsaved form data — if dirty, I call `confirm()` to let them decide. It's registered on the route as `canDeactivate: [guardFn]`. CanActivate does the same on entry — commonly for auth checks."
