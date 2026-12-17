@@ -827,3 +827,68 @@ protected readonly job = computed(() => this.jobService.getJobById(this.id));
 
 ### Interview one-liner (memorize)
 > "For route parameters I use `ActivatedRoute.snapshot.paramMap.get('id')` when the component is created fresh per navigation. If the user can navigate between `/jobs/1` and `/jobs/2` without leaving the component, I use the `params` observable — snapshot holds the old value. URL params are always strings, so I convert with `Number()`. For the detail data I use `computed()` so it recalculates when the service's signal updates."
+
+
+## Day 12 — Route Guards (CanDeactivate)
+
+### Guard kya hai
+- **Bouncer** — route change hone se pehle chalta. `true` → allow, `false` → block.
+- **Do types:**
+| Guard | Kab chalta | Kab use |
+|---|---|---|
+| **`CanActivate`** | Target route pe **jaane se pehle** | Auth check — login hai? |
+| **`CanDeactivate`** | Source route se **nikalne se pehle** | Unsaved changes warning |
+
+**Interview Q:** *"Difference between CanActivate and CanDeactivate?"*
+→ **"CanActivate runs before entering a route — used for auth. CanDeactivate runs before leaving — used for unsaved changes."**
+
+### `form.dirty` — kab true
+- **`dirty`** = user ne form mein **kuch type kiya** (Day 8)
+- **`touched`** = blur hua
+- `form.reset()` ke baad `dirty` **false**
+
+### ⭐ Guard function (3 cheezein)
+```ts
+export const unsavedChangesGuard: CanDeactivateFn<JobsPage> = (component) => {
+  if (component.hasUnsavedChanges()) {
+    return confirm('Form bhara hua hai. Sach mein jaana hai?');
+  }
+  return true;
+};
+```
+- **`CanDeactivateFn<JobsPage>`** — type, `<JobsPage>` batata kaunsa component
+- **`(component)`** — Angular **khud** component deta
+- **`confirm(...)`** — browser dialog. OK → `true`, Cancel → `false`
+
+### Component mein method — **public** hona chahiye
+```ts
+hasUnsavedChanges(): boolean {
+  return this.form.dirty;
+}
+```
+**`protected`/`private` mat lagao** — guard **bahar se** call karta hai. Public (no modifier).
+
+### Route pe register
+```ts
+{
+  path: 'jobs',
+  loadComponent: () => ...,
+  canDeactivate: [unsavedChangesGuard],   // ← array
+}
+```
+- Array of guards — sab chalte hain, **ek bhi `false` → block**
+- Ek se zyada guard ho sakte
+
+### Test flow
+1. Form khaali → "Stats" click → **seedha jao**, no dialog
+2. Form mein type karo → "Stats" click → **dialog**
+3. **Cancel** → form **bacha** rehta
+4. **OK** → Stats pe jao
+5. `form.reset()` ke baad → **no dialog**
+
+### ⚠️ Guard kya cover **nahi** karta
+- **In-app navigation** cover karta: router link click, back button (router ke andar), `router.navigate()`
+- **Page refresh (F5)** / **browser close** — **nahi** cover. Unke liye browser ka `beforeunload` event (Angular ka nahi — browser API)
+
+### Interview one-liner (memorize)
+> "A CanDeactivate guard runs before navigating away from a route. It receives the component instance and returns true to allow navigation or false to block it. I use it with `form.dirty` to warn users about unsaved form data — if dirty, I call `confirm()` to let them decide. It's registered on the route as `canDeactivate: [guardFn]`. CanActivate does the same on entry — commonly for auth checks."
