@@ -917,3 +917,76 @@ export const authGuard: CanActivateFn = () => {
 
 ### Interview one-liner (memorize)
 > "A CanDeactivate guard runs before navigating away from a route. It receives the component instance and returns true to allow navigation or false to block it. I use it with `form.dirty` to warn users about unsaved form data — if dirty, I call `confirm()` to let them decide. It's registered on the route as `canDeactivate: [guardFn]`. CanActivate does the same on entry — commonly for auth checks."
+
+
+
+## Day 13-14 — NgRx (Concept + Counter)
+
+### Problem — state 4 jagah bikhri
+- Service (`_jobs`, `_loading`), component (`searchTerm`, `form`)
+- Dhoondhna mushkil, record nahi, koi bhi badal sakta
+
+### NgRx ka idea
+> **"Saari state ek jagah rakho. State sirf rules se badle — koi seedha nahi chhu sake."**
+
+### 5 pieces
+| Piece | Kya | Kaam |
+|---|---|---|
+| **Store** | State ka ghar | State rakhta, action leta, reducer ko deta |
+| **Action** | "Kya hua" ka message (past tense) | `{ type: '[Counter] Increment' }` |
+| **Reducer** | State ka rule — **pure function** | `on(increment, (state) => ...)` |
+| **Selector** | State se data nikaalo — **memoized** | `selectCount` → `1` |
+| **Effect** | Side effects (HTTP, etc.) | Actions sunta, HTTP karta, naya action dispatch |
+
+### ⭐ Reducer — pure function
+- **Same input → same output. Koi side effect.**
+- **Immutable** — nayi state return. `state.count = 1` ❌, `{ ...state, count: state.count + 1 }` ✅
+- **Spread kyun** — `{ count: state.count + 1 }` naya object toh banata, par **`loading` jaisi baaki fields gayab** ho jaati. `...state` sab copy karta, sirf jo badalna hai woh badalta.
+- Reducer **kabhi action dispatch nahi karta** — state badalta, bas.
+
+### ⭐ Selectors — memoized
+- `createFeatureSelector<CounterState>('counter')` — poora slice `{ count: 0 }`
+- `createSelector(selectCounter, (state) => state.count)` — sirf number `0`
+- **Memoization** — agar `selectCounter` ka output same (same reference), project function **dobara nahi chalta** → cached result
+- **Component `selectCount` use kare** (sirf number), `selectCounter` nahi — shape se independent, `loading` badle pe re-render nahi
+
+### Store — library ki service
+- `inject(Store)` — wahi pattern jo `inject(JobService)`
+- Store ka **state ek object** hai — har feature apna **slice**
+```ts
+provideStore({ counter: counterReducer })  // Store: { counter: { count: 0 } }
+```
+
+### ⭐ Poora flow (ek click mein)
+```
+Component: dispatch(increment())          ← action bheja
+  → Store: reducer ko diya
+  → Reducer: { ...state, count: state.count + 1 }  ← nayi state
+  → Store: state save
+  → Selector: state badla, signal update
+  → Component: template re-render → 1
+```
+
+**Ek disha:** Action → Reducer → State → Selector → Component. **Component kabhi state directly nahi badalta.**
+
+### Effect — side effects ka ghar
+- Reducer pure hai — HTTP **nahi** kar sakta
+- Effect = action sunta, HTTP karta, naya action dispatch
+- `actions$.pipe(ofType(loadJobs), switchMap(() => http.get(...).pipe(map(jobs => jobsLoaded({ jobs })))))`
+- Do actions: `loadJobs` (shuru — reducer `loading: true`), `jobsLoaded` (khatam — reducer `jobs` set + `loading: false`)
+
+### Service+signals vs NgRx
+| | Service + signals | NgRx |
+|---|---|---|
+| State | Service signals | Store |
+| Badalna | `_jobs.update()` — koi bhi | Sirf action → reducer |
+| Side effects | Service method | Effect |
+| Debug | console.log | DevTools time-travel |
+| Chhota app | ✅ Perfect | Overkill |
+| Bada app | Mushkil | ✅ Standard |
+
+**Interview Q:** *"Why NgRx?"* → *"Complex shared state across features, strict mutation rules, time-travel debugging."*
+**"Why not?"** → *"Boilerplate. For small apps, service + signals is simpler."*
+
+### Interview one-liner (memorize)
+> "Data flows in one direction: component dispatches an action describing what happened, the reducer computes a new state as a pure function, selectors derive memoized slices of state, and signals deliver it back. Side effects live in Effects — reducers stay pure."
