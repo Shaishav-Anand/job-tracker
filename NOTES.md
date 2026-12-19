@@ -990,3 +990,62 @@ Component: dispatch(increment())          ← action bheja
 
 ### Interview one-liner (memorize)
 > "Data flows in one direction: component dispatches an action describing what happened, the reducer computes a new state as a pure function, selectors derive memoized slices of state, and signals deliver it back. Side effects live in Effects — reducers stay pure."
+
+
+## Day 15 — Angular Material
+
+### Material kya hai
+> **Google ke Material Design ka Angular implementation. Pre-built, styled, accessible components — apna CSS likhne ki zaroorat nahi.**
+
+- **`mat-` prefix** — Material components/directives
+- **Faayda:** consistent styling, accessibility (keyboard, screen reader), ripple, focus ring — sab ready
+- **Theme centralized** — ek theme poori app pe
+
+### Install — `ng add @angular/material`
+- Package install + **theme choose** + **animations** (`provideAnimationsAsync()`) + **typography** + fonts link — sab ek command mein
+- **Prompts:** theme choose karo (Azure/Blue etc.), typography **Yes**, animations **Yes**, browser polyfill **No**
+
+### Components jo use kiye
+| Component | Kaam |
+|---|---|
+| **`<mat-card>`** | Material card — border, padding, shadow |
+| **`<mat-card-content>`** | Card ka content area |
+| **`mat-button`** | Plain button pe Material style (text button) |
+| **`mat-stroked-button`** | Border wala button |
+| **`mat-flat-button`** | Solid background button (primary action) |
+| **`<mat-form-field>`** | Input wrapper — label, underline, error |
+| **`<mat-label>`** | Input ka label — form-field ke andar |
+| **`<input matInput>`** | Normal input + Material style |
+| **`<mat-error>`** | Error message — **automatic dikhta** |
+
+### Imports — module-wise
+```ts
+import { MatCardModule } from '@angular/material/card';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+```
+Component ke `imports: []` mein add karo — Day 2 ka rule, wahi.
+
+### ⭐ `mat-error` — automatic
+- **`mat-error` khud check karta** — control **invalid + touched** ho → error dikhta
+- **Getters (`companyInvalid` etc.) ki zaroorat nahi** — manual `@if` hatado
+- **Interview Q:** *"How do you show validation errors in Material?"* → **"`mat-error` inside `mat-form-field` — it automatically displays when the control is invalid and touched."**
+
+### Theme kya karta hai
+- **Poori app ka color scheme** — primary, accent, warn
+- **Ek jagah change** → sab components update
+- **Interview Q:** *"How do you change the app's color?"* → **"Angular Material theming — one theme definition applies to all components. Centralized."**
+
+### Animations — `provideAnimationsAsync()`
+- `ng add @angular/material` **automatically add karta** `app.config.ts` mein
+- Material components (ripple, expansion, transitions) ke liye zaroori
+- **Bina iske** — Material components kaam karte, par animations nahi (ripple nahi)
+
+### Manual CSS — kya hatao, kya rakho
+- **Hatao:** card ka background/border/padding (`mat-card` handle karta), form input ke manual styles (`mat-form-field` handle karta)
+- **Rakho:** custom status colors, `.job-list` grid, `.add-form` layout — jo Material cover nahi karta
+
+### Interview one-liner (memorize)
+> "Angular Material is Google's Material Design implementation for Angular. It provides pre-built, accessible, themeable components — buttons, form fields, cards. I use `mat-form-field` + `matInput` for forms; `mat-error` automatically shows errors when the control is invalid and touched, so no manual getters are needed. Theming is centralized — one theme applies to all components."
+
