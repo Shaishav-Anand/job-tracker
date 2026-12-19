@@ -1049,3 +1049,6 @@ Component ke `imports: []` mein add karo — Day 2 ka rule, wahi.
 ### Interview one-liner (memorize)
 > "Angular Material is Google's Material Design implementation for Angular. It provides pre-built, accessible, themeable components — buttons, form fields, cards. I use `mat-form-field` + `matInput` for forms; `mat-error` automatically shows errors when the control is invalid and touched, so no manual getters are needed. Theming is centralized — one theme applies to all components."
 
+
+
+
