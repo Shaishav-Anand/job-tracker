@@ -1052,3 +1052,79 @@ Component ke `imports: []` mein add karo — Day 2 ka rule, wahi.
 
 
 
+## Day 16 — Unit Tests (Jasmine + TestBed)
+
+### Kyun tests
+- **Automated check** — "yeh input do, yeh output aana chahiye"
+- Ek baar likho, har baar chalao (seconds mein)
+- Bug pakadta hai — *"expected 'interview', got 'applied'"*
+
+### Jasmine — 3 building blocks
+| Function | Kaam |
+|---|---|
+| **`describe(name, fn)`** | **Test group** — ek feature ke saare tests (chapter) |
+| **`it(name, fn)`** | **Ek test** — ek cheez check (sawaal) |
+| **`expect(value).toBe(expected)`** | **Check** — value expected hai kya (jawab) |
+
+```ts
+expect(getNextStatus('applied')).toBe('interview');
+// pass → ✅ | fail → error "expected X, got Y"
+```
+
+### Arrange → Act → Assert (test pattern)
+```ts
+it('should move applied to interview', () => {
+  // Arrange — setup
+  service['_jobs'].set([{ id: 1, ..., status: 'applied' }]);
+  // Act — karo
+  service.updateStatus(1);
+  // Assert — check
+  expect(service.jobs()[0].status).toBe('interview');
+});
+```
+
+### TestBed — test ka mini-app
+```ts
+TestBed.configureTestingModule({
+  providers: [JobService, provideHttpClient(), provideHttpClientTesting()],
+});
+service = TestBed.inject(JobService);
+```
+- **`configureTestingModule`** — module setup (test ke liye)
+- **`TestBed.inject(JobService)`** — service ka instance
+- **`provideHttpClientTesting()`** — mock HTTP (real request nahi jaati)
+
+### Component test — `fixture`
+```ts
+const fixture = TestBed.createComponent(JobCard);       // instance + DOM
+fixture.componentRef.setInput('job', { ... });           // input set
+fixture.detectChanges();                                 // render trigger
+const el = fixture.nativeElement as HTMLElement;         // rendered DOM
+expect(el.textContent).toContain('XYZ');                 // check
+```
+- **`createComponent`** — component ka fixture (wrapper)
+- **`setInput`** — input manually set (parent template ka kaam)
+- **`detectChanges()`** — *"template render karo"* — **bina iske DOM khaali**
+- **`nativeElement`** — rendered HTML
+
+### ⭐ Trap — `No provider for ActivatedRoute`
+- JobCard template mein `routerLink` hai → `RouterLink` directive ko `ActivatedRoute` chahiye
+- Test module mein Router nahi → error
+- **Fix:** `providers: [provideRouter([])]` — khaali routes, bas provider ho
+
+**Interview Q:** *"Test fails with 'No provider for X' — what do you do?"*
+→ **"Any provider the component/template depends on must be registered in TestBed providers. For routerLink, `provideRouter([])`."**
+
+### Test runner
+- `ng test` — watch mode (file change pe re-run)
+- `ng test --watch=false` — single run (CI style)
+- Angular 22: **Vitest** (headless, terminal output) — `Test Files X passed, Tests Y passed`
+
+### Auto-generated specs — delete karna theek hai
+- `ng g component/service/guard` → `.spec.ts` bhi banata — **default boilerplate**
+- Yeh `should create` test karte — **providers missing** → fail
+- **Real projects mein** — fix (providers add) ya delete. Dono common.
+- **Value nahi** — humne apne meaningful tests likhe (logic + rendering)
+
+### Interview one-liner (memorize)
+> "I use Jasmine with Angular's TestBed. `describe` groups, `it` defines one test, `expect` asserts. TestBed provides a mini-app — `configureTestingModule` registers dependencies, `inject` gets services. For components, `createComponent` returns a fixture; I set inputs with `setInput`, call `detectChanges` to render, and assert against `nativeElement`. Tests follow Arrange-Act-Assert."
