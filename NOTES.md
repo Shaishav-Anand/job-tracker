@@ -1128,3 +1128,84 @@ expect(el.textContent).toContain('XYZ');                 // check
 
 ### Interview one-liner (memorize)
 > "I use Jasmine with Angular's TestBed. `describe` groups, `it` defines one test, `expect` asserts. TestBed provides a mini-app — `configureTestingModule` registers dependencies, `inject` gets services. For components, `createComponent` returns a fixture; I set inputs with `setInput`, call `detectChanges` to render, and assert against `nativeElement`. Tests follow Arrange-Act-Assert."
+
+
+## Day 17 — Kanban Board (CDK Drag-Drop)
+
+### Kanban kya hai
+- Jobs ko unke **status ke columns** mein baantna — 4 columns: Applied / Interview / Offer / Rejected
+- **Drag-drop** — card ko column se column mein kheencho → status badal jata hai
+- **Rule:** card ka status **column ke status ke barabar** ho jata hai (column nahi badalta — card badalta hai)
+
+### Grid → Kanban (replace, convert nahi)
+- `jobs-page.html` se `<section class="job-list">` **hataya** — poora `@for` grid block
+- Uski jagah `<app-kanban [jobs]="filteredJobs" ... />` lagaya
+- `jobs-page.css` se `.job-list` grid block **delete**
+- **JobCard wahi reuse** — Kanban ke andar `@for` se render hota (per column)
+- **Search** — `filteredJobs` Kanban ko jaata, Kanban columns mein baant deta
+
+### CDK — 3 pieces
+| Piece | Kya | Desi |
+|---|---|---|
+| **`cdkDropListGroup`** | Board — saare columns jodta | Board |
+| **`cdkDropList`** | Ek drop zone (column) | Tray |
+| **`cdkDrag`** | Ek draggable item (card) | Kaagaz |
+
+**Bina `cdkDropListGroup`** — ek column se doosre mein drag nahi ho paata.
+
+### ⭐ Do data points — drop pe `onDrop` ko chahiye
+| Kya chahiye | Kahan se | Kaise set |
+|---|---|---|
+| **Kaunsa job?** | `event.item.data` | `[cdkDragData]="job.id"` — **card pe** |
+| **Kaunsa column?** | `event.container.data` | `[cdkDropListData]="column.status"` — **column pe** |
+
+- **`cdkDragData`** = *"main kaun hoon?"* — kaagaz pe id
+- **`cdkDropListData`** = *"main kaunsa dabba hoon?"* — tray pe status
+- **Bina in dono** — `event.item.data` / `event.container.data` undefined → kuch nahi hota
+
+### `onDrop` logic
+```ts
+onDrop(event: CdkDragDrop<JobStatus>) {
+  if (event.previousContainer === event.container) return;   // same column → kuch nahi
+  const jobId = event.item.data as number;
+  const newStatus = event.container.data;
+  this.drop.emit({ id: jobId, status: newStatus });
+}
+```
+- **Same column drop** → return (status wahi hai)
+- **Alag column** → `drop.emit` → parent `setStatus(id, status)`
+
+### Kanban component — input/output
+```ts
+jobs = input.required<Job[]>();
+statusChange = output<number>();                    // JobCard click — bubble up
+drop = output<{ id: number; status: JobStatus }>(); // drag-drop
+```
+- **JobCard ka `statusChange`** — Kanban sunta → **apna `statusChange` emit** → parent ko **bubble**
+- **`drop`** — naya — drag-drop pe parent ko batao
+
+### `imports` array — critical
+```ts
+imports: [CdkDrag, CdkDropList, CdkDropListGroup, JobCard]
+```
+**Ek bhi miss** → *"Argument of type 'Event' is not assignable to parameter of type 'CdkDragDrop'"* — Angular directive ko DOM event samajhta.
+
+### CDK automatic CSS classes (interview Q)
+CDK **khud** classes add karta — **CSS se style** karo (JS nahi):
+| Class | Kab | Kya |
+|---|---|---|
+| **`.cdk-drag-preview`** | Drag ho raha | Elevated shadow |
+| **`.cdk-drag-placeholder`** | Original jagah pe ghost | Opacity 0.3 |
+| **`.cdk-drag-animating`** | Drop ke baad | Smooth transition |
+
+**Interview Q:** *"How does CDK handle drag animation?"* → **"CDK adds classes automatically during drag phases — you style them in CSS. No JS for animations."**
+
+### CSS — 4 columns
+```css
+.kanban { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); }
+@media (max-width: 900px) { .kanban { grid-template-columns: repeat(2, 1fr); } }
+```
+- **`min-height: 300px`** column pe — khaali ho tab bhi drop zone dikhe
+
+### Interview one-liner (memorize)
+> "I built a Kanban board using Angular CDK drag-drop. Each status column is a `cdkDropList` with `[cdkDropListData]` set to the status. Cards use `cdkDrag` with `[cdkDragData]` as the job id. A `cdkDropListGroup` auto-connects columns. On drop, I read job id from `event.item.data` and target status from `event.container.data`, then call the service's `setStatus`. CDK adds animation classes automatically — styled in CSS."
