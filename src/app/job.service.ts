@@ -73,4 +73,9 @@ export class JobService {
   private save(): void {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(this._jobs()));
   }
+
+  deleteJob(id: number): void {
+    this._jobs.update((jobs) => jobs.filter((job) => job.id !== id));
+    this.save();
+  }
 }

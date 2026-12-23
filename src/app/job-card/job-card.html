@@ -1,18 +1,11 @@
 <article class="card" (click)="advanceStatus()">
   <div class="card-header">
-    <div class="company-avatar">{{ job().company.charAt(0) }}</div>
-    <div class="company-info">
-      <h3>{{ job().company }}</h3>
-      <p class="role">{{ job().role }}</p>
-    </div>
+    <h3>{{ job().company }}</h3>
+    <button class="delete-btn" (click)="deleteCard($event)" title="Delete">×</button>
   </div>
-  <div class="card-footer">
-    <span class="status" [attr.data-status]="job().status">{{ job().status }}</span>
-    <a class="view-link" [routerLink]="['/jobs', job().id]" (click)="$event.stopPropagation()">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M5 12h14"></path>
-        <polyline points="12 5 19 12 12 19"></polyline>
-      </svg>
-    </a>
-  </div>
+  <p class="role">{{ job().role }}</p>
+  <span class="status" [attr.data-status]="job().status">{{ job().status }}</span>
+  <a class="view-link" [routerLink]="['/jobs', job().id]" (click)="$event.stopPropagation()">
+    View details
+  </a>
 </article>

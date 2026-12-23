@@ -1,17 +1,3 @@
-<div class="page-header">
-  <div class="search-wrap">
-    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="11" cy="11" r="8"></circle>
-      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-    </svg>
-    <input
-      [formControl]="searchControl"
-      placeholder="Search jobs by company..."
-      class="search-input"
-    />
-  </div>
-</div>
-
 <form [formGroup]="form" (ngSubmit)="onSubmit()" class="add-form">
   <div class="field">
     <label>Company</label>
@@ -38,6 +24,20 @@
   </button>
 </form>
 
+<div class="page-header">
+  <div class="search-wrap">
+    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"></circle>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+    <input
+      [formControl]="searchControl"
+      placeholder="Search jobs by company..."
+      class="search-input"
+    />
+  </div>
+</div>
+
 @if (loading()) {
   <div class="loading">
     <div class="spinner"></div>
@@ -48,5 +48,6 @@
     [jobs]="filteredJobs"
     (statusChange)="onStatusChange($event)"
     (drop)="onKanbanDrop($event)"
+    (delete)="onDelete($event)"
   />
 }

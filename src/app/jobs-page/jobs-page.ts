@@ -69,4 +69,10 @@ export class JobsPage implements OnInit {
     return company !== '' || role !== '';
   }
 
+  protected onDelete(id: number): void {
+    if (confirm('Delete this job application?')) {
+      this.jobService.deleteJob(id);
+    }
+  }
+
 }

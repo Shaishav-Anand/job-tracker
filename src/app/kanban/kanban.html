@@ -17,7 +17,11 @@
       >
         @for (job of jobsFor(column.status); track job.id) {
           <div cdkDrag [cdkDragData]="job.id" class="draggable">
-            <app-job-card [job]="job" (statusChange)="statusChange.emit($event)" />
+            <app-job-card
+              [job]="job"
+              (statusChange)="statusChange.emit($event)"
+              (deleteJob)="delete.emit($event)"
+            />
           </div>
         }
         @if (jobsFor(column.status).length === 0) {

@@ -13,13 +13,14 @@ export class JobCard {
   job = input.required<Job>()
 
   statusChange = output<number>()
-  deleteCardIdChild = output<number>()
+  deleteJob = output<number>()
 
-  deleteCard(e: any) {
-    this.deleteCardIdChild.emit(e)
+  protected advanceStatus(): void {
+    this.statusChange.emit(this.job().id)
   }
 
-  advanceStatus(): void {
-    this.statusChange.emit(this.job().id)
+  protected deleteCard(event: Event): void {
+    event.stopPropagation();
+    this.deleteJob.emit(this.job().id)
   }
 }
