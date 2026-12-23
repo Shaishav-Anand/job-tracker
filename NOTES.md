@@ -1209,3 +1209,37 @@ CDK **khud** classes add karta — **CSS se style** karo (JS nahi):
 
 ### Interview one-liner (memorize)
 > "I built a Kanban board using Angular CDK drag-drop. Each status column is a `cdkDropList` with `[cdkDropListData]` set to the status. Cards use `cdkDrag` with `[cdkDragData]` as the job id. A `cdkDropListGroup` auto-connects columns. On drop, I read job id from `event.item.data` and target status from `event.container.data`, then call the service's `setStatus`. CDK adds animation classes automatically — styled in CSS."
+
+
+## Day 18 — Persistence, Auth Interceptor, Deploy
+
+### localStorage persistence
+- `loadJobs()` — pehle localStorage check; data hai → use karo + `return` (HTTP skip); khaali → `jobs.json` fetch → `save()`
+- Har mutation (`addJob`, `updateStatus`, `setStatus`, `deleteJob`) ke baad `save()`
+- `save()` — `private`, `JSON.stringify(this._jobs())` → `localStorage.setItem`
+- `JSON.stringify` (object → string), `JSON.parse` (string → object)
+- **Trap:** `return` bhoolna → localStorage data ke baad HTTP fetch → stale data overwrite
+
+### Auth interceptor
+- `HttpInterceptorFn` — `req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })`
+- `req` immutable — **hamesha clone**
+- Register: `provideHttpClient(withInterceptors([authInterceptor, httpErrorInterceptor]))`
+- Order: request pe auth pehle, response pe error pehle (reverse)
+- Token from localStorage (mock) — production mein auth service se
+
+### Delete feature — one-way flow
+- `JobCard` — `deleteJob = output<number>()` + `(click)="deleteCard($event)"` + `event.stopPropagation()`
+- Kanban — bubble up (`delete = output<number>()`)
+- JobsPage — `confirm()` → `jobService.deleteJob(id)`
+- Service — `filter((j) => j.id !== id)` + `save()`
+- **stopPropagation** — warna card click se status bhi advance ho jata
+
+### Deploy
+- `netlify.toml` (root) — `command = "ng build"`, `publish = "dist/job-tracker/browser"`, SPA redirects
+- Netlify → GitHub connect → auto-deploy on push
+- README — live demo link + features
+- **Cache:** `Ctrl+Shift+R` ya incognito
+
+### Resume links
+- GitHub: `github.com/Shaishav-Anand/job-tracker`
+- Live: `https://jobtrackforall.netlify.app/`
