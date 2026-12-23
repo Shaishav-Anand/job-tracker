@@ -75,3 +75,22 @@
   .nav { overflow-x: auto; }
   .app-main { padding: 1.5rem 1rem; }
 }
+
+.app-footer {
+  text-align: center;
+  padding: 1.5rem 2rem;
+  margin-top: 2rem;
+  border-top: 1px solid var(--border);
+  color: #1b1d20;
+  font-size: 0.8125rem;
+}
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.app-main {
+  flex: 1;   /* ← main baaki jagah le — footer neeche push */
+}
