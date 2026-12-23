@@ -1,6 +1,6 @@
 <form [formGroup]="form" (ngSubmit)="onSubmit()" class="add-form">
   <div class="field">
-    <label>Company</label>
+    <label class="field-label">Company</label>
     <input formControlName="company" placeholder="e.g. Google" />
     @if (form.controls.company.invalid && form.controls.company.touched) {
       <p class="error">Company name is required</p>
@@ -8,20 +8,18 @@
   </div>
 
   <div class="field">
-    <label>Role</label>
+    <label class="field-label">Role</label>
     <input formControlName="role" placeholder="e.g. Frontend Developer" />
     @if (form.controls.role.invalid && form.controls.role.touched) {
       <p class="error">Role is required</p>
     }
   </div>
 
-  <button type="submit" [disabled]="form.invalid" class="btn-primary">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <line x1="12" y1="5" x2="12" y2="19"></line>
-      <line x1="5" y1="12" x2="19" y2="12"></line>
-    </svg>
-    Add Job
-  </button>
+  <!-- Button ko bhi field jaisa structure do -->
+  <div class="field button-field">
+    <label class="field-label spacer" aria-hidden="true">&nbsp;</label>
+    <button class="btn-primary" type="submit" [disabled]="form.invalid">+ Add Job</button>
+  </div>
 </form>
 
 <div class="page-header">
