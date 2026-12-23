@@ -5,6 +5,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { httpErrorInterceptor } from './http-error-interceptor';
 import { provideStore } from '@ngrx/store';
 import { counterReducer } from './counter/counter.reducer';
+import { authInterceptor } from './auth-interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -12,6 +13,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideHttpClient(),
     provideHttpClient(withInterceptors([httpErrorInterceptor])),
-    provideStore({counter : counterReducer})
+    provideStore({counter : counterReducer}),
+    provideHttpClient(withInterceptors([authInterceptor, httpErrorInterceptor])),
   ]
 };
