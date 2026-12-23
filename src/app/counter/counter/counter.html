@@ -1,5 +1,25 @@
-<h2>NgRx Counter</h2>
-    <p>Count: {{ count() }}</p>
-    <button (click)="onIncreament()">+</button>
-    <button (click)="onDecreament()">-</button>
-    <button (click)="onReset()">Reset</button>
+ <div class="counter-page">
+      <div class="counter-card">
+        <div class="counter-header">
+          <h2>NgRx Counter</h2>
+          <p>Powered by NgRx store</p>
+        </div>
+
+        <div class="counter-value">{{ count() }}</div>
+
+        <div class="counter-actions">
+          <button class="btn-counter btn-decrement" (click)="onDecreament()" aria-label="Decrement">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+          <button class="btn-counter btn-reset" (click)="onReset()">Reset</button>
+          <button class="btn-counter btn-increment" (click)="onIncreament()" aria-label="Increment">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>

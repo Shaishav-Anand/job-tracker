@@ -1,0 +1,84 @@
+:host { display: block; }
+
+.kanban {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(240px, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.column {
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-lg);
+  padding: 0.875rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 400px;
+}
+
+.column-header { display: flex; align-items: center; justify-content: space-between; padding: 0 0.25rem; }
+.column-title { display: flex; align-items: center; gap: 0.5rem; }
+.dot { width: 8px; height: 8px; border-radius: 50%; }
+.column[data-status='applied'] .dot { background: var(--info); }
+.column[data-status='interview'] .dot { background: var(--warning); }
+.column[data-status='offer'] .dot { background: var(--success); }
+.column[data-status='rejected'] .dot { background: var(--danger); }
+
+.column-title h3 {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.count {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  padding: 0.1875rem 0.5rem;
+  border-radius: var(--radius-full);
+  min-width: 24px;
+  text-align: center;
+}
+
+.drop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-height: 100px;
+  flex: 1;
+  border-radius: var(--radius-md);
+  transition: background 0.2s ease;
+}
+
+.drop-list.cdk-drop-list-dragging { background: var(--primary-light); }
+
+.draggable { cursor: grab; }
+.draggable:active { cursor: grabbing; }
+
+.empty-column {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100px;
+  padding: 1rem;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.empty-column p { margin: 0; }
+
+.cdk-drag-preview { box-shadow: var(--shadow-xl); border-radius: var(--radius-md); opacity: 0.95; transform: rotate(2deg); }
+.cdk-drag-placeholder { opacity: 0.35; border: 2px dashed var(--primary); border-radius: var(--radius-md); background: var(--primary-light); }
+.cdk-drag-animating { transition: transform 300ms cubic-bezier(0, 0, 0.2, 1); }
+.cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) { transition: transform 300ms cubic-bezier(0, 0, 0.2, 1); }
+
+@media (max-width: 1100px) { .kanban { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .kanban { grid-template-columns: 1fr; } .column { min-height: auto; } }

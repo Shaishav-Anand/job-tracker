@@ -1,11 +1,39 @@
-<a routerLink="/jobs" class="back">← Back to jobs</a>
+<a routerLink="/jobs" class="back">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="19" y1="12" x2="5" y2="12"></line>
+    <polyline points="12 19 5 12 12 5"></polyline>
+  </svg>
+  Back to jobs
+</a>
 
 @if (job(); as j) {
   <article class="detail">
-    <h2>{{ j.company }}</h2>
-    <p class="role">{{ j.role }}</p>
-    <span class="status" [attr.data-status]="j.status">{{ j.status }}</span>
+    <div class="detail-header">
+      <div class="company-avatar">{{ j.company.charAt(0) }}</div>
+      <div class="detail-title">
+        <h2>{{ j.company }}</h2>
+        <p class="role">{{ j.role }}</p>
+      </div>
+    </div>
+
+    <div class="detail-meta">
+      <div class="meta-item">
+        <span class="meta-label">Status</span>
+        <span class="status" [attr.data-status]="j.status">{{ j.status }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Job ID</span>
+        <span class="meta-value">#{{ j.id }}</span>
+      </div>
+    </div>
   </article>
 } @else {
-  <p>Job not found.</p>
+  <div class="not-found">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"></circle>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+    <h3>Job not found</h3>
+    <p>The job you're looking for doesn't exist.</p>
+  </div>
 }

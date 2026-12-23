@@ -1,6 +1,50 @@
-<h2>Stats</h2>
-<ul class="stats-list">
-  <li>Applied: {{ getAppliedCount() }}</li>
-  <li>Interview: {{ getInterviewCount() }}</li>
-  <li>Offer: {{ getOfferCount() }}</li>
-</ul>
+<a routerLink="/jobs" class="back">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="19" y1="12" x2="5" y2="12"></line>
+    <polyline points="12 19 5 12 12 5"></polyline>
+  </svg>
+  Back to jobs
+</a>
+<div class="stats-header">
+  <h2>Overview</h2>
+  <p>Your job application pipeline at a glance</p>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon applied">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+      </svg>
+    </div>
+    <div class="stat-info">
+      <span class="stat-label">Applied</span>
+      <span class="stat-value">{{ getAppliedCount() }}</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon interview">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+    </div>
+    <div class="stat-info">
+      <span class="stat-label">Interview</span>
+      <span class="stat-value">{{ getInterviewCount() }}</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon offer">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 6L9 17l-5-5"></path>
+      </svg>
+    </div>
+    <div class="stat-info">
+      <span class="stat-label">Offer</span>
+      <span class="stat-value">{{ getOfferCount() }}</span>
+    </div>
+  </div>
+</div>

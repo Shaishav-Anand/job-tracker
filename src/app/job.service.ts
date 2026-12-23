@@ -77,4 +77,12 @@ export class JobService {
     return this._jobs().find((job) => job.id == id);
   }
 
+  setStatus(id: number, status: JobStatus): void {
+  this._jobs.update((jobs) =>
+    jobs.map((job) =>
+      job.id === id ? { ...job, status } : job,
+    ),
+  );
+}
+
 }

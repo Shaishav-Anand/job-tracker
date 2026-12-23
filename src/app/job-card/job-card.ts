@@ -10,19 +10,16 @@ import { RouterLink } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JobCard {
-  // job = input.required<Job>();    //@Input({required : true}) job! : Job  ---> '!' is to tell the angular to assign it at runtime
-
   job = input.required<Job>()
 
-  statusChangeChild = output<number>()
+  statusChange = output<number>()
   deleteCardIdChild = output<number>()
 
-  deleteCard(e:any){
+  deleteCard(e: any) {
     this.deleteCardIdChild.emit(e)
   }
 
-  advanceStatus(): void{
-    this.statusChangeChild.emit(this.job().id)
+  advanceStatus(): void {
+    this.statusChange.emit(this.job().id)
   }
-
 }

@@ -4,9 +4,9 @@ import { CanActivateFn, Router } from '@angular/router';
 export const authGuard: CanActivateFn = (route, state) => {
 
   const router = inject(Router)
-  const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true'
+  const isLoggedIn = localStorage.getItem('isLoggedIn') === 'false'
 
-  if(!isLoggedIn){
+  if(isLoggedIn){
     alert('Please Login First !')
     router.navigate(['/jobs'])
     return false

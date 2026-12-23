@@ -1,14 +1,47 @@
 <header class="app-header">
-  <h1>{{ title() }}</h1>
-  <p>Track every application, from applied to offer.</p>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>{{ title() }}</h1>
+        <p>Track every application, from applied to offer</p>
+      </div>
+    </div>
 
-  <nav class="app-nav">
-    <a routerLink="/jobs">Jobs</a>
-    <a routerLink="/stats">Stats</a>
-    <a routerLink="/counter">Counter</a>
-  </nav>
+    <nav class="nav">
+      <a routerLink="/jobs">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+        </svg>
+        Jobs
+      </a>
+      <a routerLink="/stats">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+        Stats
+      </a>
+      <a routerLink="/counter">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="16"></line>
+          <line x1="8" y1="12" x2="16" y2="12"></line>
+        </svg>
+        Counter
+      </a>
+    </nav>
+  </div>
 </header>
 
 <main class="app-main">
   <router-outlet />
+  <div style="display: flex; position: absolute; bottom: 0; justify-content: center;align-items: center;right: 150px; font-size: 12px;height: 28px;margin:25px 0 10px 0px ;font-style: italic;"><p>Built with ❤️ by Shaishav Anand.</p></div>
 </main>

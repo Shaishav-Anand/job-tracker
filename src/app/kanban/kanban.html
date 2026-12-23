@@ -1,0 +1,31 @@
+<div class="kanban" cdkDropListGroup>
+  @for (column of columns; track column.status) {
+    <div class="column" [attr.data-status]="column.status">
+      <div class="column-header">
+        <div class="column-title">
+          <span class="dot"></span>
+          <h3>{{ column.title }}</h3>
+        </div>
+        <span class="count">{{ jobsFor(column.status).length }}</span>
+      </div>
+
+      <div
+        class="drop-list"
+        cdkDropList
+        [cdkDropListData]="column.status"
+        (cdkDropListDropped)="onDrop($event)"
+      >
+        @for (job of jobsFor(column.status); track job.id) {
+          <div cdkDrag [cdkDragData]="job.id" class="draggable">
+            <app-job-card [job]="job" (statusChange)="statusChange.emit($event)" />
+          </div>
+        }
+        @if (jobsFor(column.status).length === 0) {
+          <div class="empty-column">
+            <p>Drop cards here</p>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { JobService } from '../job.service';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-stats',
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './stats.html',
   styleUrl: './stats.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

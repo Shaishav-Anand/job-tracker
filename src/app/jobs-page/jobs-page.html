@@ -1,30 +1,52 @@
-<form [formGroup] = "form" (ngSubmit) = "onSubmit()" class="add-form" >
-  <input formControlName = 'company'>
-  @if (companyInvalid) {
-      <p>Company required hai</p>
+<div class="page-header">
+  <div class="search-wrap">
+    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"></circle>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+    <input
+      [formControl]="searchControl"
+      placeholder="Search jobs by company..."
+      class="search-input"
+    />
+  </div>
+</div>
+
+<form [formGroup]="form" (ngSubmit)="onSubmit()" class="add-form">
+  <div class="field">
+    <label>Company</label>
+    <input formControlName="company" placeholder="e.g. Google" />
+    @if (form.controls.company.invalid && form.controls.company.touched) {
+      <p class="error">Company name is required</p>
     }
-    <input formControlName = 'role'>
-  @if (roleInvalid) {
-      <p>Role required hai</p>
+  </div>
+
+  <div class="field">
+    <label>Role</label>
+    <input formControlName="role" placeholder="e.g. Frontend Developer" />
+    @if (form.controls.role.invalid && form.controls.role.touched) {
+      <p class="error">Role is required</p>
     }
-  <button style="margin: auto;" type="submit" [disabled] = 'form.invalid' >Add</button>
+  </div>
+
+  <button type="submit" [disabled]="form.invalid" class="btn-primary">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="12" y1="5" x2="12" y2="19"></line>
+      <line x1="5" y1="12" x2="19" y2="12"></line>
+    </svg>
+    Add Job
+  </button>
 </form>
 
 @if (loading()) {
-  <p>Loading jobs...</p>
+  <div class="loading">
+    <div class="spinner"></div>
+    <p>Loading jobs...</p>
+  </div>
 } @else {
-  <section class="job-list">
-    @for (job of filteredJobs; track job.id) {
-      <app-job-card [job]="job" (statusChangeChild)="onStatusChange($event)" (deleteCardIdChild)="deleteCardChange($event)" />
-    } @empty {
-      <p>No applications yet.</p>
-    }
-  </section>
+  <app-kanban
+    [jobs]="filteredJobs"
+    (statusChange)="onStatusChange($event)"
+    (drop)="onKanbanDrop($event)"
+  />
 }
-<br>
-<br>
-<input
-  [formControl]="searchControl"
-  placeholder="Search by company..."
-  class="search-input"
-/>

@@ -1,5 +1,11 @@
 [
-  { "id": 1, "company": "XYZ", "role": "Angular Developer", "status": "applied" },
-  { "id": 2, "company": "ABC", "role": "Frontend Engineer", "status": "interview" },
-  { "id": 3, "company": "Acme", "role": "UI Developer", "status": "offer" }
+    { "id": 1, "company": "Google", "role": "Angular Developer", "status": "applied" },
+    { "id": 2, "company": "Microsoft", "role": "Frontend Engineer", "status": "interview" },
+    { "id": 3, "company": "Amazon", "role": "UI Developer", "status": "offer" },
+    { "id": 4, "company": "Flipkart", "role": "Web Developer", "status": "interview" },
+    { "id": 5, "company": "Infosys", "role": "Software Engineer", "status": "offer" },
+    { "id": 6, "company": "TCS", "role": "Angular Developer", "status": "interview" },
+    { "id": 7, "company": "Zomato", "role": "Frontend Developer", "status": "applied" },
+    { "id": 8, "company": "Swiggy", "role": "UI Engineer", "status": "applied" }
+
 ]

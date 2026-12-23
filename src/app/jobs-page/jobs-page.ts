@@ -1,91 +1,72 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { JobCard } from '../job-card/job-card';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Kanban } from '../kanban/kanban';
 import { JobService } from '../job.service';
-import { Job } from '../job.model';
-import { FormControl, FormGroup, Validators , ReactiveFormsModule} from '@angular/forms';
-import { debounceTime, distinctUntilChanged, single } from 'rxjs';
+import { Job, JobStatus } from '../job.model';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 @Component({
   selector: 'app-jobs-page',
-  imports: [JobCard,ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Kanban],   // JobCard hatao — Kanban ke andar hai
   templateUrl: './jobs-page.html',
   styleUrl: './jobs-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class JobsPage {
-
+export class JobsPage implements OnInit {
   private jobService = inject(JobService);
 
   protected readonly jobs = this.jobService.jobs;
   protected readonly loading = this.jobService.loading;
-  
-  private readonly searchTerm = signal('')
 
-  protected readonly searchControl = new FormControl('', {nonNullable : true})
+  protected readonly form = new FormGroup({
+    company: new FormControl('', [Validators.required]),
+    role: new FormControl('', [Validators.required]),
+  });
 
-  constructor(){
-    this.searchControl.valueChanges.pipe(
-      debounceTime(300),
-      distinctUntilChanged(),
-    )
-          .subscribe((data)=>{
-            this.searchTerm.set(data)
-          })
+  protected readonly searchControl = new FormControl('', { nonNullable: true });
+  private readonly searchTerm = signal('');
+
+  constructor() {
+    this.searchControl.valueChanges
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged(),
+      )
+      .subscribe((term) => {
+        this.searchTerm.set(term);
+      });
   }
 
-  ngOnInit(){
-    this.jobService.loadJobs()
+  ngOnInit(): void {
+    this.jobService.loadJobs();
   }
 
   protected get filteredJobs(): Job[] {
-    const term = this.searchTerm().toLowerCase()
-    if(!term){
-      return this.jobs()
-    }
-
-    return this.jobs().filter((job)=>
-      job.company.toLowerCase().includes(term)
-    )
-    
+    const term = this.searchTerm().toLowerCase();
+    if (!term) return this.jobs();
+    return this.jobs().filter((j) => j.company.toLowerCase().includes(term));
   }
 
   protected onStatusChange(id: number): void {
     this.jobService.updateStatus(id);
   }
 
-  protected deleteCardChange(num : number){
-    this.jobService.deleteUpdateCard(num)
+  protected onKanbanDrop(event: { id: number; status: JobStatus }): void {
+    this.jobService.setStatus(event.id, event.status);
   }
 
-  private readonly form = new FormGroup({
-    company : new FormControl('',[Validators.required]),
-    role : new FormControl('',[Validators.required])
-  })
-
-
-  protected onSubmit(){
-    if(this.form.invalid) 
-      return
-    this.jobService.addJob(this.form.controls.company.value ?? '',this.form.controls.role.value ?? '')
-    this.form.reset()
+  protected onSubmit(): void {
+    if (this.form.invalid) return;
+    const company = this.form.controls.company.value ?? '';
+    const role = this.form.controls.role.value ?? '';
+    this.jobService.addJob(company, role);
+    this.form.reset();
   }
 
-  
-  get companyInvalid(): boolean {
-    const c = this.form.controls.company;
-    return c.invalid && c.touched;
+  hasUnsavedChanges(): boolean {
+    const company = (this.form.controls.company.value ?? '').trim();
+    const role = (this.form.controls.role.value ?? '').trim();
+    return company !== '' || role !== '';
   }
-
-  get roleInvalid(): boolean {
-    const c = this.form.controls.role;
-    return c.invalid && c.touched;
-  }
-
-  hasUnsavedChanges(){
-    return this.form.dirty;
-  }
-
-
-
 
 }
