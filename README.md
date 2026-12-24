@@ -3,7 +3,7 @@
 Angular application to track job applications — built with Angular 22, TypeScript, NgRx, RxJS, and Angular Material.
 
 ## Live Demo
-[View Live](https://jobtracker-all.netlify.app/)
+[View Live](https://jobtrackforall.netlify.app/)
 
 ## Features
 - Kanban board with drag-and-drop (Angular CDK)
